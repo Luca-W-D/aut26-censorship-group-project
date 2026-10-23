@@ -1,8 +1,19 @@
 \section{Discussion}\label{sec:discussion}
 
-If DNS responses are consistent across providers and over time, deviations are
-meaningful, and lightweight anomaly detection can flag censorship. If
-responses vary widely, simple comparison will produce false positives, and
-stronger tools such as DoH, or majority voting across many resolvers, are
-justified. If DoH latency is only modestly higher than UDP, its privacy
-benefits are worth the cost.
+If variability is low across providers, over time, and within a geographic
+region, then DNS answers are stable enough that a user can treat a sudden
+change as suspect: if a repeated request returns something different from
+past results or from other providers, they should be skeptical. This is
+useful because it bakes in few assumptions. Users could store past DNS
+results, compare across many providers, and take the majority answer, all with
+bare DNS and no cooperation from servers. If variability is high, this
+comparison produces too many false positives to extract any signal, so DNS
+alone is not enough and DoH and DNSSEC become justified. Neither is free, but
+their costs differ. DNSSEC adds only an extra record to a query that is
+already being made, but it requires server configuration that users cannot
+control. DoH requires no server changes beyond the resolver, but it is slower
+for a single query; because one encrypted connection can carry many queries,
+however, we expect the gap to shrink as the number of requests grows. Our
+measurements position client-side comparison against both proposals: it needs
+no server configuration and adds no latency, but it is only viable if the
+data show that DNS is stable.
