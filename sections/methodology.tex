@@ -8,16 +8,18 @@ collection scripts every hour. On each run, they will retrieve DNS records for
 20,000 websites drawn from the Tranco top one million~\cite{lepochat2019tranco}:
 the 10,000 most popular sites, and 10,000 sites sampled uniformly at random from
 the remainder of the list. Less popular sites are less likely to be hosted on
-content delivery networks (CDNs), so the random sample lets us compare
+content delivery networks (CDNs), so the random sample lets us analyze both
 CDN-hosted and self-hosted sites.
 
 For each domain, we will resolve the DNS records against five providers:
 Cloudflare's, Google's, and Quad9's public DNS services, and the resolvers
-operated by two local ISPs, Tikona in India (\texttt{113.193.0.148}) and Xfinity
+operated by two local ISPs: Tikona in India (\texttt{113.193.0.148}) and Xfinity
 in the United States (\texttt{75.75.75.75})~\cite{xfinitydns}. For each query, we will record the time
 required to receive the DNS response, every IP address returned, and whether
-the query failed. Quad9 is a non-profit, privacy-focused service
-that claims to guarantee privacy and only intervene for security reasons
+the query failed. Google and Cloudflare are major global network operators, and Cloudflare has 
+public examples of removing infrastructure support for controversial content~\cite{adlcloudflare}.
+Quad9 is a non-profit, privacy-focused service
+that claims to protect privacy and only change results for security reasons
 (malicious sites)~\cite{quad9privacy}. This dataset will allow us to evaluate
 our core hypotheses while also informing future DNS manipulation research:
 researchers struggle to distinguish network censorship from standard DNS
@@ -30,13 +32,12 @@ heavy-weight tools such as DNS over HTTPS (DoH)~\cite{rfc8484} are justified.
   \item[H1:] \textbf{Within the same geographic region, DNS records should be
     relatively consistent across providers.} If a single provider returns a
     different IP address---especially no results at all or a completely
-    independent set of IPs---than another provider, there could be network
-    infrastructure censorship.
+    independent set of IPs---than another provider, there could be provider-level manipulation.
 
   \item[H2:] \textbf{The number of DNS records returned for a service should
     remain relatively constant over time.} Some services return multiple IP
     addresses to balance traffic through round-robin DNS: for example,
-    \texttt{linux.cs.uchicago.edu} returns eight addresses and
+    \nolinkurl{linux.cs.uchicago.edu} returns eight addresses and
     \texttt{tiktok.com} returns four, while \texttt{google.com} returns only
     one. Censors who manipulate DNS records for such a site are unlikely to set up an equally large set of alternative addresses:
     therefore, a sudden decrease in DNS records returned should be flagged as
@@ -48,6 +49,8 @@ heavy-weight tools such as DNS over HTTPS (DoH)~\cite{rfc8484} are justified.
     changes to a frequently visited site's address. We are particularly
     interested in whether this holds across all sites, or if certain types of
     sites (self-hosted, singular web hosts, for example) behave differently.
+    We expect to perform bit-level comparisons (rather than comparing individual IPs)
+    to see whether the AS specifically changes across responses.
 \end{description}
 
 Second, we expect that DNS privacy tools such as DoH that use heavier protocols

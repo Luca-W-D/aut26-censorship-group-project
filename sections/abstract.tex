@@ -1,22 +1,24 @@
-\section{Abstract}\label{sec:Abstract}
+\abstract{
 DNS translates domain names into IP addresses, but it was designed without
-authentication, which makes it an easy target for censorship. Researchers who
-study DNS manipulation struggle to distinguish deliberate tampering from the
-ordinary variability caused by CDNs, load balancing, and geographic routing.
-DNS is vulnerable to manipulation because its queries and responses are
-unencrypted and unauthenticated. The proposed defenses each carry a cost:
-DNSSEC requires server-side configuration that many domains
-have not deployed (including \texttt{cs.uchicago.edu}), and DNS over HTTPS
-(DoH) runs over TCP and is slower than UDP-based DNS. Can users
-instead defend themselves by comparing what they see across a variety of
-providers? To answer this, we measure DNS variability. Over one week, we will
+security, which makes it an easy target for censorship. Manipulation, including
+censorship, is difficult to distinguish from expected variability caused by CDNs
+load balancing, and geographic routing. DNS is vulnerable to manipulation because
+its queries and responses are unencrypted and unauthenticated. Existing defenses carry a cost:
+DNSSEC requires server-side configuration that many network operators
+have not deployed (including the nationally renowned computer science department's \texttt{cs.uchicago.edu}), and DNS over HTTPS
+(DoH) runs over TCP and is slower than UDP-based DNS. Instead, can end users
+defend themselves by comparing what they see across a variety of
+providers or time horizons? To answer this, we measure DNS variability. Over one week, we will
 deploy vantage points in Chicago and Hyderabad that hourly resolve the 10,000
 most popular domains from the Tranco list against five resolvers: Cloudflare,
 Google, Quad9, and one local ISP in each region. For every query, we will
-record latency, returned IP addresses, and failures. We test three hypotheses:
+record latency, returned IP addresses, and failures. We also measure a random
+sampling of the top one million domains, including smaller and less resources sites. We test three hypotheses:
 records are consistent across providers within a region, the number of
-records per domain is stable over time, and the addresses themselves remain
-stable over time. We also compare resolution time over standard UDP and DoH.
-If variability is low, bare DNS is enough to detect anomalies, and simple
-client-side tooling can flag manipulation. If it is high, noise hides
+records per domain is stable over time, and the addresses themselves are relatively
+consistent over short time horizons. Also, to quantify the time cost of existing
+defenses, we compare the time to resolve requests over standard UDP and DoH.
+If we find that variability is low, then bare DNS alone can detect anomalies, and simple
+new client-side tooling could flag manipulation. If it is high, noise hides
 censorship, and heavier defenses such as DoH and DNSSEC are justified.
+}
