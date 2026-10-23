@@ -3,16 +3,21 @@ DNS translates domain names into IP addresses, but it was designed without
 authentication, which makes it an easy target for censorship. Researchers who
 study DNS manipulation struggle to distinguish deliberate tampering from the
 ordinary variability caused by CDNs, load balancing, and geographic routing.
-We propose a measurement study that establishes a baseline for that
-variability. Over one week, we will deploy vantage points in Chicago and
-Hyderabad that hourly resolve 10,000 domains (the 10,000 most popular from the Tranco list) 
-against five resolvers: Cloudflare, Google, Quad9, and one local ISP. For every query,
-we will record latency, returned IP addresses, and failures. We test three
-hypotheses: records are consistent across providers within a region, the
-number of records per domain is stable over time, and the addresses themselves
-change are not consistent. We will compare resolution time over standard UDP 
-and DNS over HTTPS (DoH). If variability is low, simple anomaly detectors could flag
-manipulation. If it is high, heavier defenses such as DoH are justified,
-because noise would otherwise hide censorship. Our results give future DNS
-manipulation research a baseline.
+DNS is vulnerable to manipulation because its queries and responses are
+unencrypted and unauthenticated. The proposed defenses each carry a cost:
+DNSSEC requires server-side configuration that many domains
+have not deployed (including \texttt{cs.uchicago.edu}), and DNS over HTTPS
+(DoH) runs over TCP and is slower than UDP-based DNS. Can users
+instead defend themselves by comparing what they see across a variety of
+providers? To answer this, we measure DNS variability. Over one week, we will
+deploy vantage points in Chicago and Hyderabad that hourly resolve the 10,000
+most popular domains from the Tranco list against five resolvers: Cloudflare,
+Google, Quad9, and one local ISP in each region. For every query, we will
+record latency, returned IP addresses, and failures. We test three hypotheses:
+records are consistent across providers within a region, the number of
+records per domain is stable over time, and the addresses themselves remain
+stable over time. We also compare resolution time over standard UDP and DoH.
+If variability is low, bare DNS is enough to detect anomalies, and simple
+client-side tooling can flag manipulation. If it is high, noise hides
+censorship, and heavier defenses such as DoH and DNSSEC are justified.
 }
