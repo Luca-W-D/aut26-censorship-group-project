@@ -274,3 +274,9 @@ TSWLatexianTemp*
 *.lpz
 
 .DS_Store
+
+top-1m.csv
+
+__pycache__/
+data-explorer/data
+

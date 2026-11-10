@@ -1,0 +1,14 @@
+{
+  "chicago": {
+    "ssh": "ohio",
+    "api": "http://18.216.70.18:60615"
+  },
+  "hyderabad": {
+    "ssh": "hyderabad",
+    "api": "http://98.130.84.121:60615"
+  },
+  "paris": {
+    "ssh": "paris",
+    "api": "http://15.237.109.76:60615"
+  }
+}

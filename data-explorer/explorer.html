@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DNS data explorer</title>
+<style>
+  :root { --bg:#fff; --fg:#1d1d1f; --muted:#6e6e73; --line:#e3e3e8; --head:#f6f6f8;
+          --bad:#fde8e8; --badfg:#a51d1d; --warn:#fff4d6; --warnfg:#9a6700; --odd:#e8f0fe; --sel:#f0f0f4;
+          --good:#1a7f37; --accent:#0b57d0; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:13px/1.4 -apple-system, system-ui, sans-serif; color:var(--fg); background:var(--bg); }
+  nav { display:flex; gap:4px; align-items:center; padding:8px 14px 0; border-bottom:1px solid var(--line); }
+  nav b { margin-right:14px; }
+  nav a { padding:6px 12px; border:1px solid transparent; border-bottom:0; border-radius:6px 6px 0 0;
+          color:var(--muted); text-decoration:none; }
+  nav a.on { color:var(--fg); border-color:var(--line); background:var(--bg); margin-bottom:-1px; }
+  section { display:none; } section.on { display:block; }
+  .pad { padding:12px 14px; }
+  header { position:sticky; top:0; z-index:5; background:var(--bg); border-bottom:1px solid var(--line);
+           padding:10px 14px; display:flex; flex-wrap:wrap; gap:14px 22px; align-items:center; }
+  fieldset { border:0; padding:0; margin:0; display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  legend { float:left; font-weight:600; color:var(--muted); margin-right:4px; }
+  label { white-space:nowrap; cursor:pointer; }
+  input[type=search] { width:200px; padding:4px 6px; }
+  select, input, button { font:inherit; }
+  button.primary { background:var(--accent); color:#fff; border:0; border-radius:5px; padding:5px 12px; cursor:pointer; }
+  button.primary:disabled { background:#9bb5e3; cursor:default; }
+  main { display:flex; align-items:flex-start; }
+  #tablewrap { flex:1; overflow:auto; max-height:calc(100vh - 150px); }
+  table { border-collapse:collapse; width:100%; }
+  th, td { border-bottom:1px solid var(--line); padding:4px 8px; text-align:left; vertical-align:top; }
+  thead th { position:sticky; top:0; background:var(--head); z-index:2; }
+  thead tr.sum th { top:27px; font-weight:400; color:var(--muted); font-size:11px; }
+  td.dom { font-weight:500; cursor:pointer; color:var(--accent); }
+  #tbl tr:hover td { background:var(--sel); }
+  td.cell { font-family:ui-monospace, Menlo, monospace; font-size:12px; white-space:nowrap; }
+  td.err { background:var(--bad); color:var(--badfg); }
+  td.nx { background:var(--warn); }
+  td.odd { background:var(--odd); }
+  td.num { text-align:right; font-variant-numeric:tabular-nums; }
+  .n, .muted { color:var(--muted); }
+  #pager { padding:8px 14px; display:flex; gap:10px; align-items:center; border-top:1px solid var(--line); }
+  #detail { width:44%; min-width:420px; max-height:calc(100vh - 150px); overflow:auto; border-left:1px solid var(--line);
+            padding:10px 14px; display:none; }
+  #detail.open { display:block; }
+  #detail h2 { margin:0 0 4px; font-size:16px; }
+  #detail h3 { margin:14px 0 4px; font-size:13px; color:var(--muted); }
+  #detail td { font-family:ui-monospace, Menlo, monospace; font-size:12px; }
+  #detail td.ips { white-space:normal; }
+  .close { float:right; }
+  .legend span { padding:1px 6px; margin-left:4px; border-radius:3px; }
+  .card { border:1px solid var(--line); border-radius:8px; padding:12px 14px; margin-bottom:14px; max-width:1200px; overflow-x:auto; }
+  .card h2 { font-size:15px; margin:0 0 4px; display:flex; gap:10px; align-items:baseline; }
+  .dot { display:inline-block; width:9px; height:9px; border-radius:50%; }
+  .up { background:var(--good); } .down { background:var(--badfg); }
+  .s-complete { color:var(--good); } .s-timed_out { color:var(--warnfg); } .s-failed { color:var(--badfg); } .s-running { color:var(--accent); }
+  .errbox { color:var(--badfg); }
+  .card table { margin-top:8px; } .card td, .card th { white-space:nowrap; }
+  td.res, .card td.res { white-space:normal; min-width:240px; } td.res span { white-space:nowrap; }
+  #page-export .pad > div { overflow-x:auto; }
+  .msg { margin-left:10px; }
+</style>
+</head>
+<body>
+<nav><b>DNS data explorer</b>
+  <a href="#sync" data-page="sync">Sync</a><a href="#explore" data-page="explore">Explore</a><a href="#export" data-page="export">Export</a>
+</nav>
+
+<!-- ============================== SYNC ============================== -->
+<section id="page-sync"><div class="pad">
+  <div style="margin-bottom:12px"><button id="refreshRemotes">↻ Check collectors</button>
+    <span class="muted msg">Lists saved runs on each collector that you haven't downloaded yet. Nothing is copied until you press Download.</span></div>
+  <div id="remotes" class="muted">checking collectors…</div>
+</div></section>
+
+<!-- ============================== EXPLORE ============================== -->
+<section id="page-explore">
+<header>
+  <fieldset><legend>Location</legend><select id="loc"></select></fieldset>
+  <fieldset><legend>Run</legend><select id="run"></select></fieldset>
+  <fieldset id="resolvers"><legend>Resolvers</legend></fieldset>
+  <fieldset id="transports"><legend>Methods</legend></fieldset>
+  <fieldset><legend>Domain</legend><input id="q" type="search" placeholder="substring, e.g. bbc"></fieldset>
+  <fieldset><legend>Bucket</legend><select id="bucket"><option value="">all</option></select></fieldset>
+  <fieldset><legend>Show</legend>
+    <select id="mode">
+      <option value="all">all domains</option>
+      <option value="any">any disagreement</option>
+      <option value="outcome">disagree on outcome (answer / NXDOMAIN / error)</option>
+      <option value="lowest">disagree on lowest IP</option>
+      <option value="n">disagree on number of IPs</option>
+      <option value="nonanswer">any NXDOMAIN / SERVFAIL / error</option>
+      <option value="fail">any timeout / error</option>
+    </select>
+  </fieldset>
+  <fieldset><legend>Sort</legend>
+    <select id="sort"><option value="rank">Tranco rank</option><option value="spread">most disagreement</option><option value="domain">domain A–Z</option></select>
+  </fieldset>
+  <fieldset><legend>Cells</legend>
+    <label><input type="checkbox" id="showLowest" checked> lowest IP</label>
+    <label><input type="checkbox" id="showN" checked> # IPs</label>
+  </fieldset>
+  <span class="legend muted">
+    <span style="background:var(--odd)">differs from most</span>
+    <span style="background:var(--warn)">NXDOMAIN/SERVFAIL</span>
+    <span style="background:var(--bad)">error</span>
+  </span>
+</header>
+<div id="runinfo" class="pad muted" style="padding-top:6px;padding-bottom:6px"></div>
+<main>
+  <div style="flex:1;min-width:0">
+    <div id="tablewrap"><table id="tbl"><thead></thead><tbody></tbody></table></div>
+    <div id="pager">
+      <button id="prev">‹ prev</button><button id="next">next ›</button>
+      <span id="count" class="muted"></span>
+      <label class="muted">per page <select id="limit"><option>50</option><option selected>100</option><option>250</option><option>1000</option></select></label>
+    </div>
+  </div>
+  <aside id="detail"></aside>
+</main>
+</section>
+
+<!-- ============================== EXPORT ============================== -->
+<section id="page-export"><div class="pad">
+  <fieldset id="exLocs" style="margin-bottom:10px"><legend>Locations</legend></fieldset>
+  <div style="margin:10px 0"><button class="primary" id="exGo" disabled>Export</button>
+    <span id="exSummary" class="muted msg"></span><span id="exResult" class="msg"></span></div>
+  <div style="max-width:1200px"><table id="exRuns"><thead></thead><tbody></tbody></table></div>
+</div></section>
+
+<script>
+const $ = id => document.getElementById(id);
+const S = { meta:null, run:null, info:null, offset:0, total:0, last:null, remotes:[] };
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const t = s => s ? s.slice(0,19).replace("T"," ") : "—";
+const n = x => x == null ? "—" : x.toLocaleString();
+const mb = b => b == null ? "—" : b >= 1e9 ? (b/1e9).toFixed(2)+" GB" : (b/1e6).toFixed(1)+" MB";
+const dur = s => s == null ? "—" : s >= 3600 ? `${Math.floor(s/3600)}h${String(Math.floor(s%3600/60)).padStart(2,"0")}m`
+                : s >= 60 ? `${Math.floor(s/60)}m${String(Math.round(s%60)).padStart(2,"0")}s` : `${Math.round(s)}s`;
+const st = s => `<span class="s-${esc(s)}">${esc(s)}</span>`;
+const resolversCell = r => r.resolvers.map(x =>
+  `<span class="s-${esc(x.status)}" title="${esc(x.status)}: ${n(x.rows)}/${n(x.expected_rows)} rows, ${n(x.failed)} failed">${esc(x.resolver)}/${esc(x.transport)}</span>`).join(" · ");
+
+async function api(path, params={}, body=null) {
+  const opt = body ? {method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify(body)} : {};
+  const r = await fetch(path + (body ? "" : "?" + new URLSearchParams(params)), opt);
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+}
+
+// ------------------------------------------------------------- pages
+function showPage() {
+  const page = (location.hash || "#sync").slice(1);
+  for (const a of document.querySelectorAll("nav a")) a.classList.toggle("on", a.dataset.page === page);
+  for (const s of document.querySelectorAll("section")) s.classList.toggle("on", s.id === "page-" + page);
+  if (page === "export") renderExport();
+}
+window.addEventListener("hashchange", showPage);
+
+async function refreshMeta() {
+  S.meta = await api("/api/meta");
+  fillLocations();
+}
+
+// ------------------------------------------------------------- sync
+async function refreshRemotes() {
+  $("remotes").innerHTML = `<span class="muted">checking collectors…</span>`;
+  try { S.remotes = await api("/api/remotes"); }
+  catch (e) { $("remotes").innerHTML = `<div class="errbox">${esc(e)}</div>`; return; }
+  if (!S.remotes.length) { $("remotes").innerHTML = `<div class="muted">no collectors in remotes.json</div>`; return; }
+  $("remotes").innerHTML = S.remotes.map(remoteCard).join("");
+  for (const r of S.remotes) if (r.reachable && r.new_runs.length) wireCard(r);
+}
+
+function remoteCard(r) {
+  const head = `<h2><span class="dot ${r.reachable ? "up" : "down"}"></span>${esc(r.location)}
+    <span class="muted" style="font-size:12px;font-weight:400">${esc(r.ssh || "no ssh alias")} · ${esc(r.api)}</span></h2>`;
+  if (!r.reachable)
+    return `<div class="card">${head}<div class="errbox">Unreachable: ${esc(r.error)}</div>
+      <div class="muted">Its local runs (if any) are still available under Explore / Export.</div></div>`;
+  const cur = r.current
+    ? `running ${esc(r.current.run_id)}: ${n(r.current.rows)}/${n(r.current.expected_rows)} rows, ETA ${dur(r.current.eta_s)}`
+    : `idle, next run ${t(r.schedule?.next_run_at)} UTC`;
+  let body = `<div class="muted">${esc(r.host)} · ${cur} · ${r.remote_runs} saved run(s) on the collector,
+    ${r.remote_runs - r.new_runs.length} already downloaded</div>`;
+  if (r.warning) body += `<div class="errbox">${esc(r.warning)}</div>`;
+  if (!r.new_runs.length) return `<div class="card">${head}${body}<div style="margin-top:6px">✓ up to date</div></div>`;
+  const rows = r.new_runs.map(x => `<tr>
+    <td><input type="checkbox" class="pick" value="${esc(x.run_id)}" data-bytes="${x.data_bytes || 0}" checked></td>
+    <td>${esc(x.run_id)}</td><td>${st(x.status)}</td><td>${t(x.started_at)}</td><td class="num">${dur(x.duration_s)}</td>
+    <td class="num">${n(x.rows)}</td><td class="num">${n(x.failed)}</td><td class="num">${mb(x.data_bytes)}</td>
+    <td class="res">${resolversCell(x)}</td></tr>`).join("");
+  return `<div class="card" id="card-${esc(r.location)}">${head}${body}
+    <table><thead><tr><th><input type="checkbox" class="all" checked></th><th>run</th><th>status</th><th>start (UTC)</th>
+      <th>took</th><th>rows</th><th>failed</th><th>size</th><th>resolvers</th></tr></thead><tbody>${rows}</tbody></table>
+    <div style="margin-top:8px"><button class="primary go"></button><span class="msg"></span></div></div>`;
+}
+
+function wireCard(r) {
+  const card = $("card-" + r.location);
+  const picks = () => [...card.querySelectorAll("input.pick:checked")];
+  const go = card.querySelector("button.go"), msg = card.querySelector(".msg");
+  const update = () => {
+    const p = picks(), bytes = p.reduce((a, i) => a + +i.dataset.bytes, 0);
+    go.textContent = `Download ${p.length} run(s) (${mb(bytes)})`;
+    go.disabled = !p.length;
+  };
+  card.querySelector("input.all").onchange = e => { card.querySelectorAll("input.pick").forEach(i => i.checked = e.target.checked); update(); };
+  card.addEventListener("change", e => { if (e.target.classList.contains("pick")) update(); });
+  go.onclick = async () => {
+    go.disabled = true; msg.className = "msg muted"; msg.textContent = "downloading with scp…";
+    try {
+      const res = await api("/api/sync", {}, { location: r.location, run_ids: picks().map(i => i.value) });
+      msg.className = "msg " + (res.ok ? "s-complete" : "errbox");
+      msg.textContent = res.message;
+      await refreshMeta();
+      if (res.downloaded) setTimeout(refreshRemotes, 1500);
+    } catch (e) { msg.className = "msg errbox"; msg.textContent = String(e); go.disabled = false; }
+  };
+  update();
+}
+
+// ------------------------------------------------------------- explore
+function checked(id) { return [...$(id).querySelectorAll("input:checked")].map(i => i.value); }
+function selectedCombos() {
+  const rs = new Set(checked("resolvers")), ts = new Set(checked("transports"));
+  return S.info.combos.filter(c => { const [r,t] = c.split("/"); return rs.has(r) && ts.has(t); });
+}
+
+// rebuild checkboxes for a new run, keeping anything the user had unticked
+function boxes(id, values) {
+  const off = new Set([...$(id).querySelectorAll("input:not(:checked)")].map(i => i.value));
+  $(id).querySelectorAll("label").forEach(l => l.remove());
+  for (const v of values) {
+    const l = document.createElement("label");
+    l.innerHTML = `<input type="checkbox" value="${esc(v)}" ${off.has(v) ? "" : "checked"}> ${esc(v)}`;
+    $(id).appendChild(l);
+  }
+}
+
+function fillLocations() {
+  const locs = Object.keys(S.meta.locations), prev = $("loc").value;
+  $("loc").innerHTML = "";
+  for (const l of locs) $("loc").add(new Option(`${l} (${S.meta.locations[l].length} runs)`, l));
+  if (!locs.length) {
+    $("runinfo").textContent = "No runs downloaded yet. Use the Sync tab.";
+    $("run").innerHTML = ""; return;
+  }
+  $("loc").value = locs.includes(prev) ? prev : locs[0];
+  fillRuns();
+}
+
+function fillRuns() {
+  const runs = S.meta.locations[$("loc").value] || [], prev = $("run").value;
+  $("run").innerHTML = "";
+  for (const r of runs)
+    $("run").add(new Option(`${t(r.started_at)} · ${r.status} · ${n(r.rows)} rows`, r.key));
+  const keep = runs.some(r => r.key === prev);
+  $("run").value = keep ? prev : (runs[0]?.key || "");
+  if (!keep) selectRun();
+}
+
+async function selectRun() {
+  const key = $("run").value;
+  if (!key) return;
+  S.run = key;
+  $("runinfo").textContent = "loading run into memory…";
+  $("tbl").tBodies[0].innerHTML = "";
+  try { S.info = await api("/api/run", { run:key }); }
+  catch (e) { $("runinfo").innerHTML = `<span class="errbox">${esc(e)}</span>`; return; }
+  if (S.run !== key) return;      // user picked another run meanwhile
+  const m = (S.meta.locations[$("loc").value] || []).find(r => r.key === key) || {};
+  $("runinfo").innerHTML = `${esc(m.run_id)} · ${st(m.status)} · ${t(m.started_at)} → ${t(m.ended_at)} UTC ·
+    ${n(S.info.rows)} rows, ${n(S.info.domains)} domains · ${resolversCell(m)}`;
+  boxes("resolvers", S.info.resolvers);
+  boxes("transports", S.info.transports);
+  const pb = $("bucket").value;
+  $("bucket").innerHTML = `<option value="">all</option>`;
+  for (const b of S.info.buckets) $("bucket").add(new Option(b, b));
+  $("bucket").value = S.info.buckets.includes(pb) ? pb : "";
+  reload();
+}
+
+function reload() { S.offset = 0; load(); }
+
+async function load() {
+  if (!S.info) return;
+  const d = await api("/api/table", { run:S.run, combos:selectedCombos().join(","), q:$("q").value,
+    bucket:$("bucket").value, mode:$("mode").value, sort:$("sort").value, offset:S.offset, limit:$("limit").value });
+  S.total = d.total; S.last = d;
+  render(d);
+}
+
+// most common value among answered cells, used to mark the odd ones out
+function majority(vals) {
+  const c = new Map(); for (const v of vals) c.set(v, (c.get(v)||0)+1);
+  let best=null, k=0, tie=false;
+  for (const [key,v] of c) { if (v>k) { best=key; k=v; tie=false; } else if (v===k) tie=true; }
+  return tie ? null : best;
+}
+
+function render(d) {
+  if (!d) return;
+  const showF = $("showLowest").checked, showN = $("showN").checked;
+  const sumCell = s => Object.entries(s||{}).sort((a,b)=>b[1]-a[1]).map(([k,v]) => `${k==="ANSWER"?"ok":k} ${v}`).join(" · ");
+  $("tbl").tHead.innerHTML =
+    `<tr><th>domain</th><th>rank</th><th>bucket</th>${d.combos.map(c=>`<th>${esc(c)}</th>`).join("")}</tr>` +
+    `<tr class="sum"><th colspan="3">outcomes in this filter</th>${d.combos.map(c=>`<th>${esc(sumCell(d.summary[c]))}</th>`).join("")}</tr>`;
+  const body = d.rows.map(r => {
+    const ans = d.combos.map(c => r.cells[c]).filter(v => v && v.ok && v.status==="NOERROR" && v.n>0);
+    const mF = majority(ans.map(v=>v.lowest)), mN = majority(ans.map(v=>v.n));
+    const tds = d.combos.map(c => {
+      const v = r.cells[c];
+      if (!v) return `<td class="cell muted">—</td>`;
+      if (!v.ok) return `<td class="cell err">${esc(v.status)}</td>`;
+      if (v.status !== "NOERROR" || v.n === 0) return `<td class="cell nx">${esc(v.status)}${v.n===0?" (empty)":""}</td>`;
+      const odd = (showF && mF!==null && v.lowest!==mF) || (showN && mN!==null && v.n!==mN);
+      const txt = [showF ? esc(v.lowest) : "", showN ? `<span class="n">×${v.n}</span>` : ""].filter(Boolean).join(" ");
+      return `<td class="cell${odd?" odd":""}" title="${v.cname?"via CNAME":""}">${txt || "ok"}</td>`;
+    }).join("");
+    return `<tr><td class="dom" data-d="${esc(r.domain)}">${esc(r.domain)}</td><td>${r.rank}</td><td>${esc(r.bucket)}</td>${tds}</tr>`;
+  }).join("");
+  $("tbl").tBodies[0].innerHTML = body || `<tr><td colspan="99" class="muted">no domains match</td></tr>`;
+  const lim = +$("limit").value;
+  $("count").textContent = d.total ? `${d.offset+1}–${Math.min(d.offset+lim, d.total)} of ${d.total.toLocaleString()} domains` : "0 domains";
+}
+
+$("tbl").addEventListener("click", e => { const td = e.target.closest("td.dom"); if (td) openDetail(td.dataset.d); });
+
+async function openDetail(domain) {
+  const d = await api("/api/domain", { d: domain, location: $("loc").value });
+  const combos = new Set(selectedCombos());
+  const runs = d.runs.map(run => {
+    const rows = Object.entries(run.rows).filter(([c]) => combos.has(c)).map(([c, r]) => `
+      <tr><td>${esc(c)}</td>
+          <td>${r.ok ? esc(r.rcode) : `<b style="color:var(--badfg)">${esc(r.error)}</b>`}</td>
+          <td>${r.ok ? r.n_ips : ""}</td>
+          <td class="ips">${(r.ips||[]).map(esc).join("<br>")}${(r.cnames||[]).length ? `<div class="muted">CNAME ${r.cnames.map(esc).join(" → ")}</div>` : ""}</td>
+          <td>${r.ttl_min ?? ""}</td><td>${r.latency_ms != null ? r.latency_ms.toFixed(0) : ""}</td>
+          <td>${esc(r.proto)}${r.truncated ? " (TC)" : ""}</td></tr>`).join("");
+    return `<h3>${esc(run.location)} · ${esc(t(run.started_at))} UTC · ${esc(run.run_id)}</h3>
+      <table><thead><tr><th>resolver/method</th><th>rcode</th><th>#</th><th>IPs (numeric order)</th><th>TTL</th><th>ms</th><th>proto</th></tr></thead>
+      <tbody>${rows}</tbody></table>`;
+  }).join("");
+  $("detail").innerHTML = `<button class="close" onclick="this.parentNode.classList.remove('open')">✕</button>
+    <h2>${esc(d.domain)}</h2><div class="muted">Tranco rank ${d.rank} · ${esc(d.bucket)} ·
+    ${d.runs.length} run(s): the ${d.loaded_runs} of ${d.location_runs} ${esc($("loc").value)} runs currently loaded in memory
+    (open a run to load it)</div>${runs}`;
+  $("detail").classList.add("open");
+}
+
+// ------------------------------------------------------------- export
+function renderExport() {
+  if (!S.meta) return;
+  const locs = Object.keys(S.meta.locations);
+  const on = new Set(checked("exLocs"));
+  const first = !$("exLocs").querySelector("input");
+  $("exLocs").querySelectorAll("label").forEach(l => l.remove());
+  const add = (v, label, isOn) => {
+    const l = document.createElement("label");
+    l.innerHTML = `<input type="checkbox" value="${esc(v)}" ${isOn ? "checked" : ""}> ${label}`;
+    $("exLocs").appendChild(l);
+  };
+  add("__all", "<b>all</b>", first || locs.every(l => on.has(l)));
+  for (const l of locs) add(l, `${esc(l)} <span class="muted">(${S.meta.locations[l].length})</span>`, first || on.has(l));
+  if (!locs.length) { $("exRuns").tHead.innerHTML = ""; $("exRuns").tBodies[0].innerHTML =
+    `<tr><td class="muted">No runs downloaded yet. Use the Sync tab.</td></tr>`; return; }
+  renderExportRuns(true);
+}
+
+function renderExportRuns(selectAll) {
+  const prev = new Set([...$("exRuns").querySelectorAll("input.pick:checked")].map(i => i.value));
+  const locs = checked("exLocs").filter(v => v !== "__all");
+  const runs = locs.flatMap(l => S.meta.locations[l] || []);
+  $("exRuns").tHead.innerHTML = `<tr><th><input type="checkbox" class="all" ${selectAll ? "checked" : ""}></th><th>location</th><th>run</th>
+    <th>status</th><th>start (UTC)</th><th>took</th><th>rows</th><th>size</th><th>resolvers</th></tr>`;
+  $("exRuns").tBodies[0].innerHTML = runs.map(r => `<tr>
+    <td><input type="checkbox" class="pick" value="${esc(r.key)}" data-bytes="${r.data_bytes || 0}" ${selectAll || prev.has(r.key) ? "checked" : ""}></td>
+    <td>${esc(r.location)}</td><td>${esc(r.run_id)}</td><td>${st(r.status)}</td><td>${t(r.started_at)}</td>
+    <td class="num">${dur(r.duration_s)}</td><td class="num">${n(r.rows)}</td><td class="num">${mb(r.data_bytes)}</td>
+    <td class="res">${resolversCell(r)}</td></tr>`).join("") || `<tr><td colspan="9" class="muted">pick a location</td></tr>`;
+  exportSummary();
+}
+
+function exportSummary() {
+  const p = [...$("exRuns").querySelectorAll("input.pick:checked")];
+  $("exSummary").textContent = `${p.length} run(s), ${mb(p.reduce((a, i) => a + +i.dataset.bytes, 0))}`;
+  $("exGo").disabled = !p.length;
+}
+
+$("exLocs").addEventListener("change", e => {
+  if (e.target.value === "__all") $("exLocs").querySelectorAll("input").forEach(i => i.checked = e.target.checked);
+  else {
+    const locs = [...$("exLocs").querySelectorAll("input")].filter(i => i.value !== "__all");
+    $("exLocs").querySelector("input[value=__all]").checked = locs.every(i => i.checked);
+  }
+  renderExportRuns(false);
+});
+$("exRuns").addEventListener("change", e => {
+  if (e.target.classList.contains("all")) $("exRuns").querySelectorAll("input.pick").forEach(i => i.checked = e.target.checked);
+  exportSummary();
+});
+$("exGo").onclick = async () => {
+  const runs = [...$("exRuns").querySelectorAll("input.pick:checked")].map(i => i.value);
+  $("exGo").disabled = true; $("exResult").className = "msg muted"; $("exResult").textContent = "copying…";
+  try {
+    const r = await api("/api/export", {}, { runs });
+    $("exResult").className = "msg s-complete";
+    $("exResult").textContent = `copied ${r.runs} run(s), ${mb(r.bytes)} → ${r.path}` + (r.missing.length ? ` (${r.missing.length} missing)` : "");
+  } catch (e) { $("exResult").className = "msg errbox"; $("exResult").textContent = String(e); }
+  exportSummary();
+};
+
+// ------------------------------------------------------------- init
+async function init() {
+  $("refreshRemotes").onclick = refreshRemotes;
+  $("loc").onchange = fillRuns;
+  $("run").onchange = selectRun;
+  for (const id of ["resolvers","transports"]) $(id).addEventListener("change", reload);
+  for (const id of ["bucket","mode","sort","limit"]) $(id).addEventListener("change", reload);
+  for (const id of ["showLowest","showN"]) $(id).addEventListener("change", () => render(S.last));
+  let tm; $("q").addEventListener("input", () => { clearTimeout(tm); tm = setTimeout(reload, 200); });
+  $("prev").onclick = () => { S.offset = Math.max(0, S.offset - +$("limit").value); load(); };
+  $("next").onclick = () => { if (S.offset + +$("limit").value < S.total) { S.offset += +$("limit").value; load(); } };
+  showPage();
+  await refreshMeta();
+  refreshRemotes();
+}
+init().catch(e => { document.body.insertAdjacentHTML("afterbegin", `<pre style="color:red">${esc(e)}</pre>`); });
+</script>
+</body>
+</html>

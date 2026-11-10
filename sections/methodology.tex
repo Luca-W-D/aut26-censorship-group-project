@@ -2,19 +2,28 @@
 
 To evaluate our hypotheses, we will collect and analyze a dataset that measures
 DNS variability over different providers, time horizons, and political
-environments. Specifically, we will deploy two AWS EC2 instances in Chicago and
-Hyderabad over a one-week span. Each instance will be configured to run data
-collection scripts every hour. On each run, they will retrieve DNS records for
-20,000 websites drawn from the Tranco top one million~\cite{lepochat2019tranco}:
+environments. Specifically, we will deploy three AWS EC2 instances, in Chicago,
+Hyderabad, and Paris, over a one-week span. Each instance will run a data
+collection run every three hours, at the same UTC times (00:00, 03:00, and so on)
+at every location, so that the vantage points measure simultaneously. On each run, they will retrieve DNS records for
+20,000 websites drawn from the Tranco top one million~\cite{lepochat2019tranco},
+downloaded on November 5, 2026:
 the 10,000 most popular sites, and 10,000 sites sampled uniformly at random from
-the remainder of the list. Less popular sites are less likely to be hosted on
+the remainder of the list. We draw this sample once and query the same 20,000
+domains on every run. Less popular sites are less likely to be hosted on
 content delivery networks (CDNs), so the random sample lets us analyze both
 CDN-hosted and self-hosted sites.
 
-For each domain, we will resolve the DNS records against five providers:
-Cloudflare's, Google's, and Quad9's public DNS services, and the resolvers
-operated by two local ISPs: Tikona in India (\texttt{113.193.0.148}) and Xfinity
-in the United States (\texttt{75.75.75.75})~\cite{xfinitydns}. For each query, we will record the time
+From each vantage point, we will resolve every domain against four providers:
+Cloudflare's, Google's, and Quad9's public DNS services, and the resolver of
+one local ISP in that region: CenturyLink (Lumen) in the United States
+(\texttt{205.171.3.65}), Vodafone in India (\texttt{182.19.95.34}), and Orange
+in France (\texttt{80.15.0.122}). Each of these ISP resolvers accepts queries
+from outside its own network. We query each vantage point's own ISP
+resolver only, so the ISP comparison stays within a region. We query the
+public resolvers over both standard UDP-based DNS (Do53, retried over TCP if
+the response is truncated) and DoH, and the ISP resolvers over Do53 only,
+because none of them offers a DoH endpoint. For each query, we will record the time
 required to receive the DNS response, every IP address returned, and whether
 the query failed. Google and Cloudflare are major global network operators, and Cloudflare has 
 public examples of removing infrastructure support for controversial content~\cite{adlcloudflare}.
@@ -56,8 +65,28 @@ heavy-weight tools such as DNS over HTTPS (DoH)~\cite{rfc8484} are justified.
 Second, we expect that DNS privacy tools such as DoH that use heavier protocols
 than UDP-based DNS are more computationally intensive. Our dataset will
 include the time-to-resolve for our DNS results. We will compare the time
-difference between our requests to Cloudflare over UDP and using DoH (which we
-will run separately).
+to resolve the same domains over Do53 and over DoH for each of Cloudflare,
+Google, and Quad9, measured concurrently in the same runs. Like a browser, our
+DoH client reuses one persistent HTTP/2 connection per resolver per run, so the
+TCP and TLS handshake cost falls on the first query of each run only.
+
+\subsection{Data Collection}\label{sec:collection}
+
+Each vantage point runs the same collector, configured only by which location
+it is in: the location determines the resolvers it queries, the transports used
+for each (Do53, or Do53 and DoH), and their rate caps. Every (resolver,
+transport) pair is queried concurrently, under its own rate limit, with at most
+50 queries outstanding at once. A query that receives no answer within five
+seconds is recorded as a timeout and is not retried. Only one run executes at a
+time: a run that has not finished within one hour is stopped, its unfinished
+resolvers are marked as incomplete, and the partial results are kept. A full
+run takes roughly 35 minutes; the ISP resolvers, at their lower rate cap, finish
+last. Each run produces one record per query (timestamp, resolver, transport,
+domain, response code, returned addresses, CNAME chain, minimum TTL, latency,
+and any error) and a summary of how many queries each resolver answered. The
+collector reports its progress and completed runs over a small HTTP interface,
+which we use to monitor the vantage points and to copy each new run to a single
+machine for analysis.
 
 \subsection{Ethics}\label{sec:ethics}
 
@@ -67,10 +96,13 @@ of 1,500 queries per second (QPS) per source IP address~\cite{googlednsisp},
 Quad9 asks operators expecting more than 500~QPS from a single IP address to
 contact them first~\cite{quad9forwarder}, and Cloudflare reportedly does not
 rate limit at all~\cite{cloudflareratelimit}. We will cap our queries to each
-resolver at 100~QPS using a leaky bucket design, well below every published
-guideline. Tikona and Xfinity do not publish rate guidelines, so we apply the
-same cap. Our average load is far lower still: 20,000 domains across five
-resolvers each hour averages under 5~QPS for each resolver.
+public resolver at 100~QPS per transport using a leaky bucket design, well below every published
+guideline. CenturyLink, Vodafone, and Orange do not publish rate guidelines, and
+their resolvers are smaller and serve us only as a courtesy, so we cap them at
+10~QPS. Our average load is far lower still: each run sends 20,000 queries per
+resolver and transport, and runs happen every three hours, which averages about
+2~QPS per transport, or under 4~QPS for a public resolver queried over both
+Do53 and DoH.
 
 Because our measurements run on isolated cloud machines, we do not expose any
 users to unsafe content, and no human subjects or user data are involved.

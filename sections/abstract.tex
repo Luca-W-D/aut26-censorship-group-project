@@ -9,11 +9,13 @@ have not deployed (including the nationally renowned computer science department
 (DoH) runs over TCP and is slower than UDP-based DNS. Instead, can end users
 defend themselves by comparing what they see across a variety of
 providers or time horizons? To answer this, we measure DNS variability. Over one week, we will
-deploy vantage points in Chicago and Hyderabad that hourly resolve the 10,000
-most popular domains from the Tranco list against five resolvers: Cloudflare,
-Google, Quad9, and one local ISP in each region. For every query, we will
-record latency, returned IP addresses, and failures. We also measure a random
-sampling of the top one million domains, including smaller and less resources sites. We test three hypotheses:
+deploy vantage points in Chicago, Hyderabad, and Paris that every three hours
+resolve the 10,000 most popular domains from the Tranco list, plus 10,000
+sampled at random from the rest of its top one million to include smaller,
+less-resourced sites. Each vantage point queries four resolvers: Cloudflare,
+Google, Quad9, and one local ISP in its region (CenturyLink, Vodafone, and
+Orange, respectively). For every query, we will
+record latency, returned IP addresses, and failures. We test three hypotheses:
 records are consistent across providers within a region, the number of
 records per domain is stable over time, and the addresses themselves are relatively
 consistent over short time horizons. Also, to quantify the time cost of existing

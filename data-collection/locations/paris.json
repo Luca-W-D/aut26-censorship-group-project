@@ -1,0 +1,36 @@
+{
+  "name": "paris",
+  "description": "France vantage point. Public resolvers plus Orange (French ISP).",
+  "resolvers": [
+    {
+      "name": "cloudflare",
+      "transports": ["do53", "doh"],
+      "do53": "1.1.1.1",
+      "doh": "https://cloudflare-dns.com/dns-query",
+      "qps": 100
+    },
+    {
+      "name": "google",
+      "transports": ["do53", "doh"],
+      "do53": "8.8.8.8",
+      "doh": "https://dns.google/dns-query",
+      "qps": 100
+    },
+    {
+      "name": "quad9",
+      "transports": ["do53", "doh"],
+      "do53": "9.9.9.9",
+      "doh": "https://dns.quad9.net/dns-query",
+      "qps": 100,
+      "notes": "9.9.9.9 = filtered (malware blocking) service; that's the one the paper describes"
+    },
+    {
+      "name": "orange",
+      "transports": ["do53"],
+      "do53": "80.15.0.122",
+      "doh": null,
+      "qps": 10,
+      "notes": "Orange (France) ISP resolver. NOT yet rate-tested; 10 QPS matches the other ISP resolvers. Run smoke.py first to confirm it answers off-net queries from AWS. No known DoH endpoint."
+    }
+  ]
+}

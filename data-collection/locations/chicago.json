@@ -1,0 +1,36 @@
+{
+  "name": "chicago",
+  "description": "US vantage point. Public resolvers plus CenturyLink (US ISP).",
+  "resolvers": [
+    {
+      "name": "cloudflare",
+      "transports": ["do53", "doh"],
+      "do53": "1.1.1.1",
+      "doh": "https://cloudflare-dns.com/dns-query",
+      "qps": 100
+    },
+    {
+      "name": "google",
+      "transports": ["do53", "doh"],
+      "do53": "8.8.8.8",
+      "doh": "https://dns.google/dns-query",
+      "qps": 100
+    },
+    {
+      "name": "quad9",
+      "transports": ["do53", "doh"],
+      "do53": "9.9.9.9",
+      "doh": "https://dns.quad9.net/dns-query",
+      "qps": 100,
+      "notes": "9.9.9.9 = filtered (malware blocking) service; that's the one the paper describes"
+    },
+    {
+      "name": "centurylink",
+      "transports": ["do53"],
+      "do53": "205.171.3.65",
+      "doh": null,
+      "qps": 10,
+      "notes": "CenturyLink (Lumen) US ISP resolver; answers off-net queries from AWS. Rate-tested safe at 10 QPS. No known DoH endpoint."
+    }
+  ]
+}

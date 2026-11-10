@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DNS collector</title>
+<style>
+  body { margin:16px; font:13px/1.4 -apple-system, system-ui, sans-serif; color:#1d1d1f; }
+  h1 { font-size:18px; margin:0 0 2px; } h2 { font-size:14px; margin:20px 0 6px; }
+  .muted { color:#6e6e73; }
+  table { border-collapse:collapse; } th, td { border-bottom:1px solid #e3e3e8; padding:4px 10px; text-align:left; white-space:nowrap; }
+  th { background:#f6f6f8; } td.num { text-align:right; font-variant-numeric:tabular-nums; }
+  .bar { width:140px; height:8px; background:#eee; border-radius:4px; overflow:hidden; }
+  .bar > div { height:100%; background:#0b57d0; }
+  .s-complete { color:#1a7f37; } .s-timed_out { color:#9a6700; } .s-failed { color:#a51d1d; } .s-running { color:#0b57d0; }
+</style>
+</head>
+<body>
+<h1 id="title">DNS collector</h1>
+<div id="sched" class="muted"></div>
+<h2>Current run</h2><div id="current"></div>
+<h2>Saved runs</h2><div id="runs"></div>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const t = s => s ? s.replace("T", " ").replace("+00:00", "") : "—";
+const n = x => x == null ? "—" : x.toLocaleString();
+const dur = s => s == null ? "—" : s >= 3600 ? `${Math.floor(s/3600)}h${String(Math.floor(s%3600/60)).padStart(2,"0")}m`
+                : s >= 60 ? `${Math.floor(s/60)}m${String(Math.round(s%60)).padStart(2,"0")}s` : `${Math.round(s)}s`;
+const st = s => `<span class="s-${esc(s)}">${esc(s)}</span>`;
+
+function current(c) {
+  if (!c) return `<div class="muted">idle</div>`;
+  const rows = c.resolvers.map(r => `<tr>
+    <td>${esc(r.resolver)}/${esc(r.transport)}</td><td>${st(r.status)}</td>
+    <td class="num">${r.qps == null ? "—" : r.qps.toFixed(1)} / ${r.qps_cap}</td>
+    <td class="num">${n(r.rows)}</td><td class="num">${n(r.rows_remaining)}</td>
+    <td class="num">${n(r.failed)}</td><td class="num">${dur(r.eta_s)}</td>
+    <td><div class="bar"><div style="width:${100*r.rows/r.expected_rows}%"></div></div></td></tr>`).join("");
+  return `<div>${esc(c.run_id)} · started ${t(c.started_at)} · elapsed ${dur(c.elapsed_s)} ·
+      ETA ${dur(c.eta_s)} · killed at ${t(c.deadline)} (in ${dur(c.deadline_in_s)})</div>
+    <table><tr><th>resolver</th><th>status</th><th>QPS / cap</th><th>rows</th><th>remaining</th><th>failed</th><th>time left</th><th></th></tr>${rows}</table>`;
+}
+
+function runs(list) {
+  if (!list.length) return `<div class="muted">none yet</div>`;
+  const rows = list.map(r => `<tr><td>${esc(r.run_id)}</td><td>${st(r.status)}</td><td>${t(r.started_at)}</td>
+    <td>${t(r.ended_at)}</td><td class="num">${dur(r.duration_s)}</td><td class="num">${n(r.rows)}</td>
+    <td class="num">${n(r.failed)}</td><td class="num">${r.data_bytes == null ? "—" : (r.data_bytes/1e6).toFixed(1) + " MB"}</td>
+    <td>${r.resolvers.map(x => `<span class="s-${esc(x.status)}" title="${esc(x.status)}">${esc(x.resolver)}/${esc(x.transport)} ${n(x.rows)}</span>`).join(" · ")}</td></tr>`).join("");
+  return `<table><tr><th>run</th><th>status</th><th>start</th><th>end</th><th>took</th><th>rows</th><th>failed</th><th>size</th><th>resolvers (rows)</th></tr>${rows}</table>`;
+}
+
+async function tick() {
+  try {
+    const d = await (await fetch("/runs")).json();
+    $("title").textContent = `DNS collector · ${d.location}`;
+    $("sched").textContent = `${d.host} · every ${dur(d.schedule.interval_s)} from ${t(d.schedule.t0)} · next run ${t(d.schedule.next_run_at)} UTC`;
+    $("current").innerHTML = current(d.current);
+    $("runs").innerHTML = runs(d.runs);
+  } catch (e) { $("sched").textContent = "API unreachable: " + e; }
+}
+tick(); setInterval(tick, 2000);
+</script>
+</body>
+</html>
