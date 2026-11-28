@@ -50,6 +50,7 @@ import csv
 import functools
 import gzip
 import ipaddress
+import itertools
 import json
 import sys
 from collections import Counter, defaultdict
@@ -99,57 +100,68 @@ def outcome_of(row: dict) -> str:
     return RCODE_OUTCOME.get(row.get("rcode"), "other_rcode")
 
 
-def read_slots(path: Path):
-    """Yield (slot, outcomes, n_duplicates) once per slot, where outcomes is
-        {domain: {(region, resolver): [outcome of each transport]}}
-    and n_duplicates counts the repeated rows that were skipped.
-
-    aggregate.py writes each slot's rows next to each other. We check that as we go:
-    once a slot's rows end, that slot must never show up again, and each region has only
-    one run per slot.
+def timeslot_of(row: dict) -> str:
     """
-    finished_slots = set()
-    current_slot = None
-    outcomes = defaultdict(lambda: defaultdict(list))   # domain -> (region, resolver) -> [outcome per transport]
-    run_of_region = {}
-    seen = set()
-    n_duplicates = 0
+    Parses out the timeslot from a run ID:
+    20261108T060000Z-5420a2 -> 20261108T060000Z
+    """
+    return row["run_id"].split("-")[0]
+
+
+def read_rows(path: Path):
+    """Yield every row of responses.jsonl.gz, checking it has the fields we use."""
     with gzip.open(path, "rt") as f:
         for line_no, line in enumerate(f, start=1):
             row = json.loads(line)
             for field_name in NEEDED_FIELDS:
                 if field_name not in row:
                     raise SystemExit(f"{path}:{line_no}: field '{field_name}' missing")
-            run_id = row["run_id"]
-            region = row["vantage"]
-            slot = run_id.split("-")[0]
+            yield row
 
-            # If we have progressed to the next timeslot, then go ahead and
-            # yield the last run's outputs
-            if slot != current_slot:
-                if current_slot is not None:
-                    yield current_slot, outcomes, n_duplicates
-                    finished_slots.add(current_slot)
-                if slot in finished_slots:
-                    raise SystemExit(f"{path}:{line_no}: slot {slot} is split up; re-run aggregate.py")
-                # Reset vars
-                current_slot = slot
-                outcomes = defaultdict(lambda: defaultdict(list))
-                run_of_region = {}
-                seen = set()
-                n_duplicates = 0
 
-            run_of_region.setdefault(region, run_id)
-            
-            query = (run_id, row["domain"], row["resolver"], row["transport"])
-            if query in seen:
-                n_duplicates += 1
-                continue
-            seen.add(query)
+def tabulate_timeslot(timeslot: str, rows) -> tuple[dict, int]:
+    """
+    Calculates an `outcomes` dictionary and the number of duplicates given all a timeslot's rows
+    `n_duplicates` is the number of repeated queries (should be 0)
+    `outcomes` maps a key `domain name` to (region, resolver) tuples and their outcomes (for each transport)
+    """
+    outcomes = defaultdict(lambda: defaultdict(list))
+    run_id_by_region = {}
+    seen_queries = set()
+    n_duplicates = 0
+    for row in rows:
+        region = row["vantage"]
+        if region not in run_id_by_region:
+            run_id_by_region[region] = row["run_id"]
+        # If we see two run IDs for the same region, it ran twice (not expected)
+        elif run_id_by_region[region] != row["run_id"]:
+            raise SystemExit(f"{region} has two runs in timeslot {timeslot}: "
+                             f"{run_id_by_region[region]} and {row['run_id']}")
 
-            outcomes[row["domain"]][(region, row["resolver"])].append(outcome_of(row))
-    if current_slot is not None:
-        yield current_slot, outcomes, n_duplicates
+        # Check for duplicates
+        query = (row["run_id"], row["domain"], row["resolver"], row["transport"])
+        if query in seen_queries:
+            n_duplicates += 1
+            continue
+        seen_queries.add(query)
+
+        # Otherwise, record this outcome for the region/resolver pair
+        outcomes[row["domain"]][(region, row["resolver"])].append(outcome_of(row))
+    return outcomes, n_duplicates
+
+
+def read_timeslots(path: Path):
+    """Yield (timeslot, outcomes, n_duplicates) once per timeslot.
+    aggregate.py writes each timeslot's rows next to each other."""
+    finished_timeslots = set()
+    # groupby only groups consecutive items that share a key; this is dependent
+    # on us reading the files in order!
+    for timeslot, rows in itertools.groupby(read_rows(path), key=timeslot_of):
+        if timeslot in finished_timeslots:
+            raise SystemExit(f"timeslot {timeslot} was not returned in order")
+        finished_timeslots.add(timeslot)
+        outcomes, n_duplicates = tabulate_timeslot(timeslot, rows)
+        yield timeslot, outcomes, n_duplicates
 
 # ============================================================
 # Stage 0: read the scrape data
@@ -161,32 +173,35 @@ class Counts:
     Every summary statistic needed for the 3 stages, calculated in 1 pass
     Generated once per execution, but keyed as tuples for per-region/per-resolver granularity
 
-      stage 1: region_accessible / region_asked       -> is the site regional?
-      stage 2: region_resolvable / region_asked       -> is the site resolvable in this region?
+      stage 1: region_accessible / region_asked -> is the site regional?
+      stage 2: region_resolvable / region_asked -> is the site resolvable in this region?
       stage 3: resolvable_answered / resolvable_asked -> does this resolver fail the site?
-               failures                               -> how it failed (dominant_failure)
+               failures -> how it failed (dominant_failure)
     """
     n_slots: int = 0
     n_duplicates: int = 0
-    region_asked: Counter = field(default_factory=Counter)       # (region, domain) -> n. timeslots the region's run queried domain
-    region_accessible: Counter = field(default_factory=Counter)  # (region, domain) -> n. of those where >=1 resolver returned a usable IP
-    region_resolvable: Counter = field(default_factory=Counter)  # (region, domain) -> n. of those where >=2 resolvers returned a usable IP
-    resolvable_asked: Counter = field(default_factory=Counter)   # (region, resolver, domain) -> n. resolvable timeslots the resolver was queried
-    resolvable_answered: Counter = field(default_factory=Counter)  # (region, resolver, domain) -> n. of those where it returned a usable IP
-    failures: defaultdict = field(default_factory=lambda: defaultdict(Counter))  # (region, resolver, domain) -> Counter of outcomes in resolvable timeslots it failed
+    # Stage 1
+    region_asked: Counter = field(default_factory=Counter) # (region, domain) -> n. timeslots the region's run queried domain
+    region_accessible: Counter = field(default_factory=Counter) # (region, domain) -> n. of those where >=1 resolver returned a usable IP
+    # Stage 2
+    region_resolvable: Counter = field(default_factory=Counter) # (region, domain) -> n. of those where >=2 resolvers returned a usable IP
+    # Stage 3
+    resolvable_asked: Counter = field(default_factory=Counter) # (region, resolver, domain) -> n. resolvable timeslots the resolver was queried
+    resolvable_answered: Counter = field(default_factory=Counter) # (region, resolver, domain) -> n. of those where it returned a usable IP
+    failures: defaultdict = field(default_factory=lambda: defaultdict(Counter)) # (region, resolver, domain) -> Counter of outcomes in resolvable timeslots it failed
 
 
 def count_responses(path: Path) -> Counts:
-    """One pass over the data (it big; don't read three times)."""
+    """One pass over the data (it's big; don't read three times)."""
     counts = Counts()
-    for _, outcomes, slot_duplicates in read_slots(path):
+    for _timeslot, outcomes, n_duplicates in read_timeslots(path):
         counts.n_slots += 1
-        counts.n_duplicates += slot_duplicates
-        for domain, resolvers in outcomes.items():
-            # (region, resolver) -> True if Do53 or DoH returned a usable IP
+        counts.n_duplicates += n_duplicates
+        for domain, region_resolver_pairs in outcomes.items():
+            # (region, resolver) -> True if any transport method returned a usable IP
             resolver_answered = {}
-            for (region, resolver), transport_outcomes in resolvers.items():
-                resolver_answered[(region, resolver)] = "ip" in transport_outcomes
+            for (region, resolver), transport_outcomes in region_resolver_pairs.items():
+                resolver_answered[(region, resolver)] = ("ip" in transport_outcomes)
 
             # region -> how many of its resolvers answered (missing = 0)
             regions_asked = {region for region, _resolver in resolver_answered}
@@ -204,23 +219,23 @@ def count_responses(path: Path) -> Counts:
             # for stages 2 and 3
             for region in regions_asked:
                 if n_answering[region] >= MIN_RESOLVERS_ANSWERING:
-                    counts.region_resolvable[(region, domain)] += 1
+                    counts.region_resolvable[(region, domain)] += 1 # regional accessibility over time
             for (region, resolver), did_answer in resolver_answered.items():
                 if n_answering[region] < MIN_RESOLVERS_ANSWERING:
                     continue
-                key = (region, resolver, domain)
+                key = (region, resolver, domain) # time/regional resolvability
                 counts.resolvable_asked[key] += 1
                 if did_answer:
                     counts.resolvable_answered[key] += 1
                 else:
-                    counts.failures[key].update(resolvers[(region, resolver)])
+                    counts.failures[key].update(region_resolver_pairs[(region, resolver)])
     return counts
 
 
 # ==== Stage 1: remove regional sites ================================================
 
 def find_regional_sites(counts: Counts) -> list[list[str]]:
-    """-> [domain, allowed_regions, blocked_regions] for every regional site."""
+    """returns [domain, allowed_regions, blocked_regions] for every regional site."""
     p_accessible = defaultdict(dict)   # domain -> {region: fraction of slots accessible}
     for (region, domain), n_asked in counts.region_asked.items():
         p_accessible[domain][region] = counts.region_accessible[(region, domain)] / n_asked
@@ -235,14 +250,18 @@ def find_regional_sites(counts: Counts) -> list[list[str]]:
 
 
 # ==== Stage 2: identify DNS-resolvable sites ========================================
+# Prunes sites that were inconsistently available in a region (could be due to poor
+# infrastructure, e.g. the travel time from India <> the US was too close to the timeout value)
+# Also excludes sites with bad DNS that were inconsist globally so they don't meet the 90%
+# threshold to count as a regional site
 
 def find_resolvable_sites(counts: Counts, global_sites: list[str]) -> list[tuple[str, str]]:
-    """(region, site) pairs where a global site was resolvable (>= 2 resolvers in the region
-    answered) in at least 75% of the region's slots."""
-    is_global = set(global_sites)
+    """(region, site) pairs where a global site was resolvable (>= 2 resolvers
+    in the region answered) in at least 75% of the region's slots."""
+    global_sites_set = set(global_sites)
     resolvable_sites = []
     for (region, domain), n_asked in counts.region_asked.items():
-        if domain not in is_global:
+        if domain not in global_sites_set:
             continue
         if counts.region_resolvable[(region, domain)] / n_asked >= MIN_RESOLVABLE_FRACTION:
             resolvable_sites.append((region, domain))
@@ -253,24 +272,28 @@ def find_resolvable_sites(counts: Counts, global_sites: list[str]) -> list[tuple
 
 def dominant(failures: Counter) -> str:
     """Most common outcome; ties broken alphabetically."""
+    # There's probably a fancy way to do this with a max lambda but we're dealing with
+    # relative small n... probably fine
     return sorted(failures.items(), key=lambda item: (-item[1], item[0]))[0][0]
 
 
 def find_consistent_failures(counts: Counts, resolvable_sites: list[tuple[str, str]]) -> list[list]:
-    """-> [region, resolver, domain, runs_answered, runs_resolvable, dominant_failure, failures]."""
+    """returns [region, resolver, domain, runs_answered, runs_resolvable, dominant_failure, failures]."""
     resolvable = set(resolvable_sites)
     consistent_failures = []
-    for (region, resolver, domain), n_resolvable in counts.resolvable_asked.items():
+    for (region, resolver, domain), n_resolvable_asked in counts.resolvable_asked.items():
         if (region, domain) not in resolvable:
             continue
         n_answered = counts.resolvable_answered[(region, resolver, domain)]
-        if n_answered / n_resolvable >= RESOLVER_ANSWER_THRESHOLD:
+        if n_answered / n_resolvable_asked >= RESOLVER_ANSWER_THRESHOLD:
             continue
         failure_counts = counts.failures[(region, resolver, domain)]
         failure_text = " ".join(f"{outcome}:{n}" for outcome, n in sorted(failure_counts.items()))
-        consistent_failures.append([region, resolver, domain, n_answered, n_resolvable,
+        consistent_failures.append([region, resolver, domain, n_answered, n_resolvable_asked,
                                     dominant(failure_counts), failure_text])
-        assert n_answered <= n_resolvable <= counts.region_resolvable[(region, domain)], (region, resolver, domain)
+        # Claude-recommended assertion; checks that the number answered is less than how many times it was requested,
+        # which is less than the number of resolvable time slots for that domain (or they should be!)
+        assert n_answered <= n_resolvable_asked <= counts.region_resolvable[(region, domain)], (region, resolver, domain)
     return sorted(consistent_failures)
 
 
@@ -291,48 +314,37 @@ def main() -> None:
     if not args.responses.is_file():
         raise SystemExit(f"{args.responses} not found; run analysis/aggregate.py first")
 
-    # Stage 0
+    args.out_dir.mkdir(parents=True, exist_ok=True)
+
+    log(f"Stage 0: reading {args.responses.name} ...")
     counts = count_responses(args.responses)
     all_sites = sorted({domain for _region, domain in counts.region_asked})
+    regions = sorted({region for region, _domain in counts.region_asked})
+    log(f"         {counts.n_slots} timeslots, {len(regions)} regions, {len(all_sites)} sites")
+    log(f"         ignored {counts.n_duplicates} duplicate rows")
 
-    # Stage 1
+    log("Stage 1: finding regional sites ...")
     regional_sites = find_regional_sites(counts)
     regional_domains = {domain for domain, _allowed, _blocked in regional_sites}
     global_sites = [domain for domain in all_sites if domain not in regional_domains]
-
-    # Stage 2
-    resolvable_sites = find_resolvable_sites(counts, global_sites)
-
-    # Stage 3
-    consistent_failures = find_consistent_failures(counts, resolvable_sites)
-
-    args.out_dir.mkdir(parents=True, exist_ok=True)
     write_csv(args.out_dir / "regional_sites.csv",
               ["domain", "allowed_regions", "blocked_regions"], regional_sites)
+    log(f"         {len(regional_sites)} regional sites removed, {len(global_sites)} global sites remain")
+
+    log("Stage 2: finding DNS-resolvable sites ...")
+    resolvable_sites = find_resolvable_sites(counts, global_sites)
+    log(f"         {len(resolvable_sites)} (region, site) pairs resolvable")
+
+    log("Stage 3: finding resolvers that consistently fail ...")
+    consistent_failures = find_consistent_failures(counts, resolvable_sites)
     write_csv(args.out_dir / "consistent_failures.csv",
               ["region", "resolver", "domain", "runs_answered", "runs_resolvable", "dominant_failure", "failures"],
               consistent_failures)
+    log(f"         {len(consistent_failures)} (region, resolver, site) failures")
 
-    regions = sorted({region for region, _domain in counts.region_asked})
-    print(f"stage 0: {counts.n_slots} slots, {len(all_sites)} sites, {len(regions)} regions "
-          f"({', '.join(regions)}); ignored {counts.n_duplicates} duplicate rows", file=sys.stderr)
-    print(f"stage 1: {len(regional_sites)} regional sites -> regional_sites.csv; "
-          f"{len(global_sites)} global sites", file=sys.stderr)
-    blocked_per_region = Counter()
-    for _domain, _allowed, blocked in regional_sites:
-        blocked_per_region.update(blocked.split(" "))
-    for region in regions:
-        print(f"  blocked in {region:<10} {blocked_per_region[region]:>6} sites", file=sys.stderr)
-    for region in regions:
-        n = sum(1 for resolvable_region, _domain in resolvable_sites if resolvable_region == region)
-        print(f"stage 2: {region:<10} {n:>6} resolvable sites; {len(global_sites) - n} dropped as resolvable "
-              f"in < {MIN_RESOLVABLE_FRACTION:.0%} of slots", file=sys.stderr)
-    print(f"stage 3: {len(consistent_failures)} (region, resolver, site) failures -> consistent_failures.csv",
-          file=sys.stderr)
-    per_resolver = Counter((region, resolver) for region, resolver, *_ in consistent_failures)
-    for (region, resolver), n in sorted(per_resolver.items()):
-        print(f"  {region:<10} {resolver:<12} {n:>6} sites answered < {RESOLVER_ANSWER_THRESHOLD:.0%}",
-              file=sys.stderr)
+
+def log(message: str) -> None:
+    print(message, file=sys.stderr, flush=True)
 
 
 if __name__ == "__main__":
