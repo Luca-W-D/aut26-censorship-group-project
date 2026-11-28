@@ -24,6 +24,10 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from matplotlib import font_manager
+
+for weight in ["Regular", "Medium"]:
+    font_manager.fontManager.addfont(f"/Library/Fonts/SF-Pro-Text-{weight}.otf")
 
 ROOT = Path(__file__).resolve().parents[1]
 FLAGGED = ROOT / "analysis" / "out" / "consistent_failures.csv"
@@ -55,11 +59,12 @@ FAILURE_LABEL = {
 }
 INK, INK2, GRID = "#0b0b0b", "#52514e", "#e4e3df"
 plt.rcParams.update({
-    "font.family": "sans-serif", "font.sans-serif": ["Arial"],
+    "font.family": "SF Pro Text", "font.weight": "regular",
+    "axes.titleweight": "medium", "figure.titleweight": "medium",
     "mathtext.fontset": "stix", "font.size": 8, "axes.titlesize": 8, "axes.labelsize": 8,
     "xtick.labelsize": 7, "ytick.labelsize": 7,
-    "axes.linewidth": 0.5, "axes.edgecolor": INK2, "axes.labelcolor": INK, "xtick.color": INK2,
-    "ytick.color": INK2, "xtick.major.width": 0.25, "ytick.major.width": 0.25, "grid.linewidth": 0.4,
+    "axes.linewidth": 0.5, "axes.edgecolor": GRID, "axes.labelcolor": INK, "xtick.color": INK2,
+    "ytick.color": INK2, "xtick.major.size": 0, "ytick.major.size": 0, "grid.linewidth": 0.4,
     "grid.color": GRID, "axes.spines.top": False, "axes.spines.right": False,
     "pdf.fonttype": 42, "ps.fonttype": 42, "savefig.bbox": "tight", "savefig.pad_inches": 0.02,
 })
@@ -109,11 +114,11 @@ def draw_panel(ax, c: Counter, type_list: list[str], biggest: int, title: str) -
         if v:
             ax.text(v + biggest * 0.015, y, str(v), va="center", ha="left", fontsize=6, color=INK2)
     n = sum(values)
-    ax.set_title(f"{title}  ({n} site{'s' if n != 1 else ''})", color=INK)
+    ax.set_title(title, color=INK)
     ax.set_yticks(ys, type_list)
-    ax.xaxis.grid(True, zorder=0)
     ax.tick_params(axis="y", length=0)
     ax.set_xlim(0, biggest * 1.15)
+    ax.tick_params(axis="x", labelbottom=False)
 
 
 def draw_stacked_panel(ax, c: Counter, type_list: list[str], biggest: int, title: str) -> None:
@@ -129,12 +134,11 @@ def draw_stacked_panel(ax, c: Counter, type_list: list[str], biggest: int, title
     for y, total in zip(ys, lefts):
         if total:
             ax.text(total + biggest * 0.015, y, str(total), va="center", ha="left", fontsize=6, color=INK2)
-    n = sum(lefts)
-    ax.set_title(f"{title}", color=INK)
+    ax.set_title(title, color=INK)
     ax.set_yticks(ys, type_list)
-    ax.xaxis.grid(True, zorder=0)
     ax.tick_params(axis="y", length=0)
     ax.set_xlim(0, biggest * 1.15)
+    ax.tick_params(axis="x", labelbottom=False)
 
 
 def save(fig, name: str) -> None:
@@ -176,8 +180,6 @@ def resolver_enforced_blocks(flagged: list[dict], types: dict[str, str]) -> None
                                f"{name} × {LABEL.get(region, region)}")
             if j == len(columns) - 1:            # repeat the type labels on the right edge
                 ax.tick_params(axis="y", labelright=True)
-            if i == len(regions) - 1:
-                ax.set_xlabel("Number of blocked sites")
     axes[0][0].invert_yaxis()                    # shared y axis: most common type at the top everywhere
     fig.suptitle("Consistent Resolver Failures", fontsize=10, color=INK)
 
@@ -188,7 +190,8 @@ def resolver_enforced_blocks(flagged: list[dict], types: dict[str, str]) -> None
             handles.append(plt.Rectangle((0, 0), 1, 1, color=color, label=FAILURE_LABEL[failure]))
     fig.tight_layout(h_pad=1.0, w_pad=1.0)
     fig.legend(handles=handles, title="Dominant Failure", loc="upper center", ncol=3,
-               frameon=False, fontsize=7, title_fontsize=7, bbox_to_anchor=(0.5, 0.0))
+               frameon=False, fontsize=7, title_fontproperties={"size": 7, "weight": "medium"},
+               bbox_to_anchor=(0.5, 0.0))
     save(fig, "resolver_enforced_blocks.png")
 
 
@@ -207,10 +210,10 @@ def regional_blocked(regional: list[dict], types: dict[str, str]) -> None:
     for j, region in enumerate(regions):
         ax = axes[0][j]
         draw_panel(ax, counts[region], type_list, biggest, LABEL.get(region, region))
-        ax.set_xlabel("regionally blocked sites")
         if j == len(regions) - 1:
             ax.tick_params(axis="y", labelright=True)
     axes[0][0].invert_yaxis()
+    fig.suptitle("Regional Refusal", fontsize=10, color=INK)
     fig.tight_layout(w_pad=1.0)
     save(fig, "regional_blocked.png")
 
