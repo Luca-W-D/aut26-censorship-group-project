@@ -280,3 +280,6 @@ top-1m.csv
 __pycache__/
 data-explorer/data
 
+analysis/out
+
+analysis/old
