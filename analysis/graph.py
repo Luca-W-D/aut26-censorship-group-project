@@ -27,7 +27,10 @@ import matplotlib.pyplot as plt
 from matplotlib import font_manager
 
 for weight in ["Regular", "Medium"]:
-    font_manager.fontManager.addfont(f"/Library/Fonts/SF-Pro-Text-{weight}.otf")
+    try:
+        font_manager.fontManager.addfont(f"/Library/Fonts/SF-Pro-Text-{weight}.otf")
+    except FileNotFoundError:
+        pass
 
 ROOT = Path(__file__).resolve().parents[1]
 FLAGGED = ROOT / "analysis" / "out" / "consistent_failures.csv"
