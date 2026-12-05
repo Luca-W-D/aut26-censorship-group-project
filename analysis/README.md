@@ -34,7 +34,8 @@ Rather than reporting individual websites' domains, we report data over website 
 
 - `regional_sites.csv`: domain, allowed/blocked regions
 - `consistent_failures.csv`: region, resolver, domain, dominant failure
-- `regional_blocked.png`, `resolver_enforced_blocks.png`
+- `latency.csv`: region, resolver, transport, latency_ms (rounded up to 0.1 ms), count of responses
+- `regional_blocked.png`, `resolver_enforced_blocks.png`, `latency_cdf.png`
 - `latency_isp.png`, `latency_regions.png`
 
 ## Results

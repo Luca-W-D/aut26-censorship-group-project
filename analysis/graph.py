@@ -4,10 +4,10 @@
 # dependencies = ["matplotlib>=3.7"]
 # ///
 """
-NOTE: run analyze.py first to create `regional_sites.csv` and `consistent_failures.csv`
+NOTE: run analyze.py first to create `regional_sites.csv`, `consistent_failures.csv` and `latency.csv`
 
-Creates charts for regional sites and disingenuous resolvers (`out/regional-blocks.png` and
-`out/resolver_enforced_blocks.png`).
+Creates charts for regional sites, disingenuous resolvers and response latency (`out/regional_blocked.png`,
+`out/resolver_enforced_blocks.png` and `out/latency_cdf.png`).
 
 Run with `uv run graph.py`
 
@@ -35,6 +35,7 @@ for weight in ["Regular", "Medium"]:
 ROOT = Path(__file__).resolve().parents[1]
 FLAGGED = ROOT / "analysis" / "out" / "consistent_failures.csv"
 REGIONAL = ROOT / "analysis" / "out" / "regional_sites.csv"
+LATENCY = ROOT / "analysis" / "out" / "latency.csv"
 TYPES = ROOT / "analysis" / "site_types.csv"
 OUT_DIR = ROOT / "analysis" / "out"
 
@@ -45,6 +46,7 @@ LABEL = {"chicago": "Chicago", "hyderabad": "Hyderabad", "paris": "Paris",
 LAST_TYPES = ["failure", "uncoded"] # These are sites that we exclude
 
 BAR = "#2a78d6"
+RESOLVER_COLOR = {"cloudflare": "#257de0", "google": "#f47230", "quad9": "#00b894", "isp": "#f2a600"}
 FAILURE_COLOR = {
     "nxdomain": "#e02525",
     "refused": "#f47230",
@@ -221,12 +223,78 @@ def regional_blocked(regional: list[dict], types: dict[str, str]) -> None:
     save(fig, "regional_blocked.png")
 
 
+def cdf(c: Counter) -> tuple[list[float], list[float]]:
+    """latency -> n. responses, as sorted latencies and the fraction of responses at or below each."""
+    total = sum(c.values())
+    xs, ys = [], []
+    seen = 0
+    for latency in sorted(c):
+        seen += c[latency]
+        xs.append(latency)
+        ys.append(seen / total)
+    return xs, ys
+
+
+def percentile(xs: list[float], ys: list[float], q: float) -> float:
+    for x, y in zip(xs, ys):
+        if y >= q:
+            return x
+    return xs[-1]
+
+
+def latency_cdf(latency: list[dict]) -> None:
+    """One panel per region, one CDF line per resolver type (Do53 and DoH pooled)."""
+    # hist[(region, column)][latency_ms] = n. responses; column is a public resolver or "isp"
+    hist = defaultdict(Counter)
+    isp_of = {}
+    for row in latency:
+        column = row["resolver"] if row["resolver"] in PUBLIC else "isp"
+        if column == "isp":
+            isp_of[row["region"]] = row["resolver"]
+        hist[(row["region"], column)][float(row["latency_ms"])] += int(row["count"])
+    regions = sorted({region for region, _column in hist})
+    columns = PUBLIC + ["isp"]
+
+    fig, axes = plt.subplots(1, len(regions), figsize=(9.0, 2.6), sharex=True, sharey=True, squeeze=False)
+    print(f"{'region':<10} {'resolver':<12} {'responses':>10} {'p50 ms':>8} {'p90 ms':>8} {'p99 ms':>8}")
+    for j, region in enumerate(regions):
+        ax = axes[0][j]
+        for column in columns:
+            c = hist[(region, column)]
+            if not c:
+                continue
+            xs, ys = cdf(c)
+            name = "ISP" if column == "isp" else LABEL[column]
+            ax.step(xs, ys, where="post", color=RESOLVER_COLOR[column], linewidth=1.2, label=name, zorder=2)
+            resolver = isp_of[region] if column == "isp" else column
+            print(f"{region:<10} {resolver:<12} {sum(c.values()):>10} {percentile(xs, ys, 0.5):>8.1f} "
+                  f"{percentile(xs, ys, 0.9):>8.1f} {percentile(xs, ys, 0.99):>8.1f}")
+        isp = isp_of.get(region, "")
+        title = LABEL.get(region, region)
+        if isp:
+            title += " (ISP: " + LABEL.get(isp, isp) + ")"
+        ax.set_title(title, color=INK)
+        ax.set_xscale("log")
+        ax.grid(True, which="major", zorder=0)
+        ax.set_xlabel("Response latency (ms)")
+    axes[0][0].set_ylim(0, 1)
+    axes[0][0].set_ylabel("Fraction of responses")
+    fig.suptitle("Response Latency by Resolver", fontsize=10, color=INK)
+
+    handles, labels = axes[0][0].get_legend_handles_labels()
+    fig.tight_layout(w_pad=1.0)
+    fig.legend(handles, labels, loc="upper center", ncol=len(labels), frameon=False, fontsize=7,
+               bbox_to_anchor=(0.5, 0.0))
+    save(fig, "latency_cdf.png")
+
+
 def main() -> None:
     flagged = read_csv(FLAGGED)
     regional = read_csv(REGIONAL)
     types = load_types(TYPES, {row["domain"] for row in flagged} | {row["domain"] for row in regional})
     resolver_enforced_blocks(flagged, types)
     regional_blocked(regional, types)
+    latency_cdf(read_csv(LATENCY))
 
 
 if __name__ == "__main__":

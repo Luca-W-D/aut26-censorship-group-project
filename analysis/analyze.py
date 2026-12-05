@@ -41,6 +41,9 @@ Stage 3. Find resolvers that consistently fail to resolve these sites. For every
          it did not answer.
          [ARTIFACT]:consistent_failures.csv: region, resolver, domain, runs_answered,
                                             runs_resolvable, dominant_failure, failures
+
+Also, for every query that got a response (ok), its latency rounded up to the nearest 0.1 ms.
+         [ARTIFACT]: latency.csv: region, resolver, transport, latency_ms, count
 """
 
 from __future__ import annotations
@@ -52,6 +55,7 @@ import gzip
 import ipaddress
 import itertools
 import json
+import math
 import sys
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
@@ -119,13 +123,15 @@ def read_rows(path: Path):
             yield row
 
 
-def tabulate_timeslot(timeslot: str, rows) -> tuple[dict, int]:
+def tabulate_timeslot(timeslot: str, rows) -> tuple[dict, int, Counter]:
     """
-    Calculates an `outcomes` dictionary and the number of duplicates given all a timeslot's rows
+    Calculates an `outcomes` dictionary, the number of duplicates, and latencies given all a timeslot's rows
     `n_duplicates` is the number of repeated queries (should be 0)
     `outcomes` maps a key `domain name` to (region, resolver) tuples and their outcomes (for each transport)
+    `latencies` maps (region, resolver, transport, latency in ms rounded up to 0.1) to n. responses
     """
     outcomes = defaultdict(lambda: defaultdict(list))
+    latencies = Counter()
     run_id_by_region = {}
     seen_queries = set()
     n_duplicates = 0
@@ -147,11 +153,14 @@ def tabulate_timeslot(timeslot: str, rows) -> tuple[dict, int]:
 
         # Otherwise, record this outcome for the region/resolver pair
         outcomes[row["domain"]][(region, row["resolver"])].append(outcome_of(row))
-    return outcomes, n_duplicates
+        if row["ok"] is True:
+            latency = math.ceil(row["latency_ms"] * 10) / 10
+            latencies[(region, row["resolver"], row["transport"], latency)] += 1
+    return outcomes, n_duplicates, latencies
 
 
 def read_timeslots(path: Path):
-    """Yield (timeslot, outcomes, n_duplicates) once per timeslot.
+    """Yield (timeslot, outcomes, n_duplicates, latencies) once per timeslot.
     aggregate.py writes each timeslot's rows next to each other."""
     finished_timeslots = set()
     # groupby only groups consecutive items that share a key; this is dependent
@@ -160,8 +169,8 @@ def read_timeslots(path: Path):
         if timeslot in finished_timeslots:
             raise SystemExit(f"timeslot {timeslot} was not returned in order")
         finished_timeslots.add(timeslot)
-        outcomes, n_duplicates = tabulate_timeslot(timeslot, rows)
-        yield timeslot, outcomes, n_duplicates
+        outcomes, n_duplicates, latencies = tabulate_timeslot(timeslot, rows)
+        yield timeslot, outcomes, n_duplicates, latencies
 
 # ============================================================
 # Stage 0: read the scrape data
@@ -189,14 +198,17 @@ class Counts:
     resolvable_asked: Counter = field(default_factory=Counter) # (region, resolver, domain) -> n. resolvable timeslots the resolver was queried
     resolvable_answered: Counter = field(default_factory=Counter) # (region, resolver, domain) -> n. of those where it returned a usable IP
     failures: defaultdict = field(default_factory=lambda: defaultdict(Counter)) # (region, resolver, domain) -> Counter of outcomes in resolvable timeslots it failed
+    # Latency
+    latency: Counter = field(default_factory=Counter) # (region, resolver, transport, latency_ms) -> n. responses
 
 
 def count_responses(path: Path) -> Counts:
     """One pass over the data (it's big; don't read three times)."""
     counts = Counts()
-    for _timeslot, outcomes, n_duplicates in read_timeslots(path):
+    for _timeslot, outcomes, n_duplicates, latencies in read_timeslots(path):
         counts.n_slots += 1
         counts.n_duplicates += n_duplicates
+        counts.latency.update(latencies)
         for domain, region_resolver_pairs in outcomes.items():
             # (region, resolver) -> True if any transport method returned a usable IP
             resolver_answered = {}
@@ -341,6 +353,11 @@ def main() -> None:
               ["region", "resolver", "domain", "runs_answered", "runs_resolvable", "dominant_failure", "failures"],
               consistent_failures)
     log(f"         {len(consistent_failures)} (region, resolver, site) failures")
+
+    latency_rows = [[region, resolver, transport, latency, n]
+                    for (region, resolver, transport, latency), n in sorted(counts.latency.items())]
+    write_csv(args.out_dir / "latency.csv", ["region", "resolver", "transport", "latency_ms", "count"], latency_rows)
+    log(f"Latency: {sum(counts.latency.values())} responses -> latency.csv")
 
 
 def log(message: str) -> None:
