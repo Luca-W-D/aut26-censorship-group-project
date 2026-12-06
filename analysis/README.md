@@ -22,7 +22,9 @@ uv run analysis/graph.py
 - **analyze.py**
   - Classifies a website as "resolvable" if either DNS or DoH returns a public IPv4
   - Stage 1, remove sites that block specific regions (they are ≥90% accessible in one region but <50% in another)
-  - Stage 2, identify remaining DNS-resolvable sites (in each time slot, ≥2 resolvers in a region answer) then drop flaky sites that are resolvable <75% of time slots
+  - Stage 2, filter out unreliable DNS. A site is resolvable in a region during a time slot if ≥2 of the region's resolvers answer it
+    - 2a, completely filter out flaky sites: drop (region, site) pairs resolvable in <75% of the region's time slots
+    - 2b, filter out brief inconsistencies for the remaining sites: ignore the time slots where ≤1 of the region's resolvers answered, so stage 3 only scores resolvers over resolvable time slots
   - Stage 3, find which resolvers fail to return responses for these websites (they answer <10% of the time) and record the dominant failure that they report
 - **graph.py**: generate human-readable charts of regional websites (stage 1) and resolver-blocked sites (stage 3)
 
@@ -35,7 +37,10 @@ Rather than reporting individual websites' domains, we report data over website 
 - `regional_sites.csv`: domain, allowed/blocked regions
 - `consistent_failures.csv`: region, resolver, domain, dominant failure
 - `latency.csv`: region, resolver, transport, latency_ms (rounded up to 0.1 ms), count of responses
+- `stage1_sensitivity.csv`: domain, lowest region, its accessibility, dominant failure there (every site that is regional at some stage 1 threshold)
+- `stage3_answer_rates.csv`: (region, resolver, site) triples per 10% band of answer rate
 - `regional_blocked.png`, `resolver_enforced_blocks.png`, `latency_cdf.png`
+- `sensitivity_stage1.png`, `sensitivity_stage3.png`: how the stage 1 and stage 3 thresholds cut the data
 - `latency_isp.png`, `latency_regions.png`
 
 ## Results

@@ -2,9 +2,10 @@
 """
 See analysis/README.md for an overview of what happens here:
 1. Identify regional sites (sites that don't respond to DNS requests from all regions)
-2. For the remaining "global" sites, identify when they are resolvable in each region
-3. Filter out global sites that are inconsistently available (e.g. bad infrastructure)
-4. Of consistently available global sites, are there resolvers that consistently fail to
+2. For the remaining "global" sites:
+   a. completely filter out flaky sites (rarely resolvable in a region)
+   b. filter out brief inconsistencies for the remaining sites (ignore their bad timeslots)
+3. Of the remaining sites and timeslots, are there resolvers that consistently fail to
    return their DNS translations?
 
 NOTE: Download `out/responses.jsonl.gz` or run aggregate.py before this file
@@ -29,10 +30,14 @@ Stage 1. Remove regional sites. A site is regional if it is accessible in at
          least 90% of timeslots in some region and in less than 50% of slots in
          some other region. The remaining sites are the global sites.
          [ARTIFACT]: regional_sites.csv: domain, allowed_regions, blocked_regions
-Stage 2. Identify DNS-resolvable sites, per region. A global site is resolvable
-         in a region during a timeslot if at least two resolvers in that region
-         answered it. (region, site) pairs resolvable in less than 75% of their
-         timeslots have unreliable DNS and are dropped.
+Stage 2. Filter out unreliable DNS, per region. A global site is resolvable in a
+         region during a timeslot if at least two of that region's resolvers answered it.
+         2a. Completely filter out flaky sites: drop (region, site) pairs that were
+             resolvable in less than 75% of the region's timeslots.
+         2b. Filter out brief inconsistencies for the remaining sites: ignore the
+             timeslots where at most one of the region's resolvers answered. Stage 3
+             only scores resolvers over the resolvable timeslots.
+             (Done while counting, in count_responses.)
 Stage 3. Find resolvers that consistently fail to resolve these sites. For every
          resolver and resolvable site in the resolver's region, its answer rate is
          (replied resolvable timeslots) / (requested resolvable timeslots).
@@ -44,6 +49,13 @@ Stage 3. Find resolvers that consistently fail to resolve these sites. For every
 
 Also, for every query that got a response (ok), its latency rounded up to the nearest 0.1 ms.
          [ARTIFACT]: latency.csv: region, resolver, transport, latency_ms, count
+
+Sensitivity of the thresholds (for graph.py):
+  Stage 1: every site accessible >= 90% somewhere and < 100% in some region, with its least
+           accessible region and the dominant outcome of the failed queries there
+         [ARTIFACT]: stage1_sensitivity.csv: domain, lowest_region, lowest_accessibility, dominant_failure
+  Stage 3: how many (region, resolver, site) triples fall in each 10% band of answer rate
+         [ARTIFACT]: stage3_answer_rates.csv: band_pct, triples
 """
 
 from __future__ import annotations
@@ -71,6 +83,7 @@ MIN_RESOLVERS_ANSWERING = 2 # stage 2: resolvable in a slot if at least this man
 MIN_RESOLVABLE_FRACTION = 0.75 # stage 2: drop (region, site) pairs resolvable in less than this fraction of slots
 RESOLVER_ANSWER_THRESHOLD = 0.1 # stage 3: flag a resolver answering less than this fraction
 
+PUBLIC_RESOLVERS = {"cloudflare", "google", "quad9"}
 NEEDED_FIELDS = ["vantage", "run_id", "resolver", "transport", "domain", "ok"]
 RCODE_OUTCOME = {"NXDOMAIN": "nxdomain", "REFUSED": "refused", "SERVFAIL": "servfail", "NOERROR": "nodata"}
 
@@ -192,6 +205,7 @@ class Counts:
     # Stage 1
     region_asked: Counter = field(default_factory=Counter) # (region, domain) -> n. timeslots the region's run queried domain
     region_accessible: Counter = field(default_factory=Counter) # (region, domain) -> n. of those where >=1 resolver returned a usable IP
+    region_failures: defaultdict = field(default_factory=lambda: defaultdict(Counter)) # (region, domain) -> Counter of failed-query outcomes, all resolvers
     # Stage 2
     region_resolvable: Counter = field(default_factory=Counter) # (region, domain) -> n. of those where >=2 resolvers returned a usable IP
     # Stage 3
@@ -214,6 +228,9 @@ def count_responses(path: Path) -> Counts:
             resolver_answered = {}
             for (region, resolver), transport_outcomes in region_resolver_pairs.items():
                 resolver_answered[(region, resolver)] = ("ip" in transport_outcomes)
+                for outcome in transport_outcomes:
+                    if outcome != "ip":
+                        counts.region_failures[(region, domain)][outcome] += 1
 
             # region -> how many of its resolvers answered (missing = 0)
             regions_asked = {region for region, _resolver in resolver_answered}
@@ -228,10 +245,11 @@ def count_responses(path: Path) -> Counts:
                 if n_answering[region] >= 1:
                     counts.region_accessible[(region, domain)] += 1
 
-            # for stages 2 and 3
+            # for stage 2a
             for region in regions_asked:
                 if n_answering[region] >= MIN_RESOLVERS_ANSWERING:
                     counts.region_resolvable[(region, domain)] += 1 # regional accessibility over time
+            # stage 2b: only resolvable timeslots count towards stage 3
             for (region, resolver), did_answer in resolver_answered.items():
                 if n_answering[region] < MIN_RESOLVERS_ANSWERING:
                     continue
@@ -261,11 +279,12 @@ def find_regional_sites(counts: Counts) -> list[list[str]]:
     return regional_sites
 
 
-# ==== Stage 2: identify DNS-resolvable sites ========================================
-# Prunes sites that were inconsistently available in a region (could be due to poor
+# ==== Stage 2a: completely filter out flaky sites ===================================
+# Drops sites that were rarely resolvable in a region (could be due to poor
 # infrastructure, e.g. the travel time from India <> the US was too close to the timeout value)
-# Also excludes sites with bad DNS that were inconsist globally so they don't meet the 90%
+# Also excludes sites with bad DNS that were inconsistent globally so they don't meet the 90%
 # threshold to count as a regional site
+# Stage 2b (ignoring the remaining sites' unresolvable timeslots) happens in count_responses
 
 def find_resolvable_sites(counts: Counts, global_sites: list[str]) -> list[tuple[str, str]]:
     """(region, site) pairs where a global site was resolvable (>= 2 resolvers
@@ -309,6 +328,45 @@ def find_consistent_failures(counts: Counts, resolvable_sites: list[tuple[str, s
     return sorted(consistent_failures)
 
 
+def find_shared_public_flags(consistent_failures: list[list]) -> list[tuple[str, str]]:
+    """(region, site) pairs flagged by more than one public resolver in the same region."""
+    flagged_by = defaultdict(set)  # (region, domain) -> public resolvers that flagged it
+    for region, resolver, domain, *_rest in consistent_failures:
+        if resolver in PUBLIC_RESOLVERS:
+            flagged_by[(region, domain)].add(resolver)
+    return sorted(key for key, resolvers in flagged_by.items() if len(resolvers) > 1)
+
+
+# ==== Threshold sensitivity =========================================================
+
+def stage1_sensitivity(counts: Counts) -> list[list]:
+    """returns [domain, lowest_region, lowest_accessibility, dominant_failure] for every site accessible
+    in >= 90% of slots somewhere and < 100% in some region (regional at some blocked threshold)."""
+    p_accessible = defaultdict(dict)   # domain -> {region: fraction of slots accessible}
+    for (region, domain), n_asked in counts.region_asked.items():
+        p_accessible[domain][region] = counts.region_accessible[(region, domain)] / n_asked
+    rows = []
+    for domain, rates in sorted(p_accessible.items()):
+        lowest_region = min(sorted(rates), key=lambda region: rates[region])
+        if max(rates.values()) >= REGION_ALLOWED_THRESHOLD and rates[lowest_region] < 1.0:
+            failure = dominant(counts.region_failures[(lowest_region, domain)])
+            rows.append([domain, lowest_region, round(rates[lowest_region], 4), failure])
+    return rows
+
+
+def stage3_answer_bands(counts: Counts, resolvable_sites: list[tuple[str, str]]) -> list[list]:
+    """returns [band_pct, triples]: how many resolvable (region, resolver, site) triples answer at each
+    10% band of answer rate (0 = [0%, 10%), ..., 90 = [90%, 100%])."""
+    resolvable = set(resolvable_sites)
+    bands = Counter()
+    for (region, resolver, domain), n_resolvable_asked in counts.resolvable_asked.items():
+        if (region, domain) not in resolvable:
+            continue
+        rate = counts.resolvable_answered[(region, resolver, domain)] / n_resolvable_asked
+        bands[min(int(rate * 10), 9) * 10] += 1
+    return [[band, bands[band]] for band in range(0, 100, 10)]
+
+
 # ==== Run all stages ================================================================
 
 def write_csv(path: Path, header: list[str], rows: list[list]) -> None:
@@ -331,9 +389,8 @@ def main() -> None:
     log(f"Stage 0: reading {args.responses.name} ...")
     counts = count_responses(args.responses)
     all_sites = sorted({domain for _region, domain in counts.region_asked})
-    regions = sorted({region for region, _domain in counts.region_asked})
-    log(f"         {counts.n_slots} timeslots, {len(regions)} regions, {len(all_sites)} sites")
-    log(f"         ignored {counts.n_duplicates} duplicate rows")
+    if counts.n_duplicates:
+        log(f"         ignored {counts.n_duplicates} duplicate rows")
 
     log("Stage 1: finding regional sites ...")
     regional_sites = find_regional_sites(counts)
@@ -341,23 +398,30 @@ def main() -> None:
     global_sites = [domain for domain in all_sites if domain not in regional_domains]
     write_csv(args.out_dir / "regional_sites.csv",
               ["domain", "allowed_regions", "blocked_regions"], regional_sites)
-    log(f"         {len(regional_sites)} regional sites removed, {len(global_sites)} global sites remain")
+    log(f"         {len(regional_sites)} regional sites")
 
-    log("Stage 2: finding DNS-resolvable sites ...")
+    log("Stage 2: filtering out flaky sites ...")
     resolvable_sites = find_resolvable_sites(counts, global_sites)
-    log(f"         {len(resolvable_sites)} (region, site) pairs resolvable")
+    log(f"         {len(resolvable_sites)} (region, site) pairs kept")
 
     log("Stage 3: finding resolvers that consistently fail ...")
     consistent_failures = find_consistent_failures(counts, resolvable_sites)
     write_csv(args.out_dir / "consistent_failures.csv",
               ["region", "resolver", "domain", "runs_answered", "runs_resolvable", "dominant_failure", "failures"],
               consistent_failures)
-    log(f"         {len(consistent_failures)} (region, resolver, site) failures")
+    log(f"         {len(consistent_failures)} flags, {len(find_shared_public_flags(consistent_failures))} "
+        f"(region, site) pairs flagged by more than one public resolver")
 
+    log("Generating sensitivity data")
+    write_csv(args.out_dir / "stage1_sensitivity.csv",
+              ["domain", "lowest_region", "lowest_accessibility", "dominant_failure"], stage1_sensitivity(counts))
+    write_csv(args.out_dir / "stage3_answer_rates.csv", ["band_pct", "triples"],
+              stage3_answer_bands(counts, resolvable_sites))
+
+    log("Writing latency data")
     latency_rows = [[region, resolver, transport, latency, n]
                     for (region, resolver, transport, latency), n in sorted(counts.latency.items())]
     write_csv(args.out_dir / "latency.csv", ["region", "resolver", "transport", "latency_ms", "count"], latency_rows)
-    log(f"Latency: {sum(counts.latency.values())} responses -> latency.csv")
 
 
 def log(message: str) -> None:

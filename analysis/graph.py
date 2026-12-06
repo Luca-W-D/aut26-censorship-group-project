@@ -4,10 +4,12 @@
 # dependencies = ["matplotlib>=3.7"]
 # ///
 """
-NOTE: run analyze.py first to create `regional_sites.csv`, `consistent_failures.csv` and `latency.csv`
+NOTE: run analyze.py first to create `regional_sites.csv`, `consistent_failures.csv`, `latency.csv`,
+`stage1_sensitivity.csv` and `stage3_answer_rates.csv`
 
 Creates charts for regional sites, disingenuous resolvers and response latency (`out/regional_blocked.png`,
-`out/resolver_enforced_blocks.png` and `out/latency_cdf.png`).
+`out/resolver_enforced_blocks.png` and `out/latency_cdf.png`), and the threshold sensitivity of
+stages 1 and 3 (`out/sensitivity_stage1.png`, `out/sensitivity_stage3.png`).
 
 Run with `uv run graph.py`
 
@@ -26,6 +28,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib import font_manager
 
+import analyze  # the thresholds the sensitivity plots mark
+
 for weight in ["Regular", "Medium"]:
     try:
         font_manager.fontManager.addfont(f"/Library/Fonts/SF-Pro-Text-{weight}.otf")
@@ -36,16 +40,19 @@ ROOT = Path(__file__).resolve().parents[1]
 FLAGGED = ROOT / "analysis" / "out" / "consistent_failures.csv"
 REGIONAL = ROOT / "analysis" / "out" / "regional_sites.csv"
 LATENCY = ROOT / "analysis" / "out" / "latency.csv"
+STAGE1_SENSITIVITY = ROOT / "analysis" / "out" / "stage1_sensitivity.csv"
+STAGE3_ANSWER_RATES = ROOT / "analysis" / "out" / "stage3_answer_rates.csv"
 TYPES = ROOT / "analysis" / "site_types.csv"
 OUT_DIR = ROOT / "analysis" / "out"
 
 PUBLIC = ["cloudflare", "google", "quad9"]
-LABEL = {"chicago": "Chicago", "hyderabad": "Hyderabad", "paris": "Paris",
+LABEL = {"chicago": "Ohio", "hyderabad": "Hyderabad", "paris": "Paris",
          "cloudflare": "Cloudflare", "google": "Google", "quad9": "Quad9",
          "centurylink": "CenturyLink", "vodafone": "Vodafone", "orange": "Orange"}
 LAST_TYPES = ["failure", "uncoded"] # These are sites that we exclude
 
 BAR = "#2a78d6"
+NOT_FLAGGED = "#b5b4ae"
 RESOLVER_COLOR = {"cloudflare": "#257de0", "google": "#f47230", "quad9": "#00b894", "isp": "#f2a600"}
 FAILURE_COLOR = {
     "nxdomain": "#e02525",
@@ -243,11 +250,14 @@ def percentile(xs: list[float], ys: list[float], q: float) -> float:
 
 
 def latency_cdf(latency: list[dict]) -> None:
-    """One panel per region, one CDF line per resolver type (Do53 and DoH pooled)."""
+    """One panel per region, one CDF line per resolver type. Do53 only: the ISPs have no DoH,
+    so comparing Do53 against Do53 keeps every resolver on the same transport."""
     # hist[(region, column)][latency_ms] = n. responses; column is a public resolver or "isp"
     hist = defaultdict(Counter)
     isp_of = {}
     for row in latency:
+        if row["transport"] != "do53":
+            continue
         column = row["resolver"] if row["resolver"] in PUBLIC else "isp"
         if column == "isp":
             isp_of[row["region"]] = row["resolver"]
@@ -279,13 +289,73 @@ def latency_cdf(latency: list[dict]) -> None:
         ax.set_xlabel("Response latency (ms)")
     axes[0][0].set_ylim(0, 1)
     axes[0][0].set_ylabel("Fraction of responses")
-    fig.suptitle("Response Latency by Resolver", fontsize=10, color=INK)
+    fig.suptitle("Response Latency by Resolver (Do53)", fontsize=10, color=INK)
 
     handles, labels = axes[0][0].get_legend_handles_labels()
     fig.tight_layout(w_pad=1.0)
     fig.legend(handles, labels, loc="upper center", ncol=len(labels), frameon=False, fontsize=7,
                bbox_to_anchor=(0.5, 0.0))
     save(fig, "latency_cdf.png")
+
+
+def stage1_sensitivity(rows: list[dict]) -> None:
+    """Stacked area: n. regional sites at each blocked threshold θ, by the dominant failure in their
+    least accessible region. A site is regional at θ if its lowest accessibility is below θ."""
+    thetas = list(range(0, 101))
+    stacks = defaultdict(lambda: [0] * len(thetas))  # failure -> n. regional sites at each θ
+    for row in rows:
+        lowest = float(row["lowest_accessibility"])
+        for i, theta in enumerate(thetas):
+            if lowest < theta / 100:
+                stacks[row["dominant_failure"]][i] += 1
+    present = [failure for failure in FAILURE_COLOR if failure in stacks]
+
+    fig, ax = plt.subplots(figsize=(7.0, 3.0))
+    ax.stackplot(thetas, [stacks[failure] for failure in present],
+                 colors=[FAILURE_COLOR[failure] for failure in present],
+                 labels=[FAILURE_LABEL[failure] for failure in present], edgecolor="white", linewidth=0.5, zorder=2)
+    totals = [sum(stacks[failure][i] for failure in present) for i in range(len(thetas))]
+    used = round(100 * analyze.REGION_BLOCKED_THRESHOLD)
+    ax.axvline(used, color=INK, linewidth=0.8, linestyle="--", zorder=3)
+    ax.annotate(f"θ = {used}% (used): {totals[used]} sites", (used, totals[used]), xytext=(5, 6),
+                textcoords="offset points", ha="left", fontsize=6.5, color=INK)
+    ax.set_xlim(0, 100)
+    ax.set_xticks(range(0, 101, 10), [f"{x}%" for x in range(0, 101, 10)])
+    ax.set_xlabel("Minimum threshold: if available in less than θ% of time slots, considered regional")
+    ax.set_ylabel("Number of regional sites")
+    ax.set_ylim(0, max(totals) * 1.05)
+    ax.grid(True, axis="y", zorder=0)
+    ax.set_title("Stage 1: regional sites by failure type", color=INK)
+    handles, labels = ax.get_legend_handles_labels()
+    ax.legend(handles[::-1], labels[::-1], frameon=False, fontsize=6.5, loc="upper left")
+    fig.tight_layout()
+    save(fig, "sensitivity_stage1.png")
+
+
+def stage3_sensitivity(rows: list[dict]) -> None:
+    """Bars: resolvable (region, resolver, site) triples per 10% band of answer rate; the bands below
+    the stage 3 threshold are the flagged ones."""
+    bands = [int(row["band_pct"]) for row in rows]
+    counts = [int(row["triples"]) for row in rows]
+    flagged_below = 100 * analyze.RESOLVER_ANSWER_THRESHOLD
+    colors = [BAR if band < flagged_below else NOT_FLAGGED for band in bands]
+
+    fig, ax = plt.subplots(figsize=(5.0, 2.8))
+    xs = list(range(len(bands)))
+    ax.bar(xs, counts, width=0.8, color=colors, zorder=2)
+    for x, n in zip(xs, counts):
+        ax.text(x, n * 1.15, f"{n:,}", ha="center", va="bottom", fontsize=6, color=INK2)
+    ax.set_xticks(xs, [f"{band}–{band + 10}" for band in bands])
+    ax.set_yscale("log")
+    ax.set_ylim(top=max(counts) * 6)
+    ax.set_xlabel("Resolver answer rate (% of resolvable slots)")
+    ax.set_ylabel("(region, resolver, site) triples, log scale")
+    ax.grid(True, axis="y", zorder=0)
+    ax.set_title(f"Stage 3: only the bottom band (<{flagged_below:g}%) is flagged", color=INK)
+    handles = [plt.Rectangle((0, 0), 1, 1, color=BAR), plt.Rectangle((0, 0), 1, 1, color=NOT_FLAGGED)]
+    ax.legend(handles, ["Flagged", "Not flagged"], frameon=False, fontsize=6.5, loc="upper left")
+    fig.tight_layout()
+    save(fig, "sensitivity_stage3.png")
 
 
 def main() -> None:
@@ -295,6 +365,8 @@ def main() -> None:
     resolver_enforced_blocks(flagged, types)
     regional_blocked(regional, types)
     latency_cdf(read_csv(LATENCY))
+    stage1_sensitivity(read_csv(STAGE1_SENSITIVITY))
+    stage3_sensitivity(read_csv(STAGE3_ANSWER_RATES))
 
 
 if __name__ == "__main__":
