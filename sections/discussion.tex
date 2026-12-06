@@ -5,31 +5,34 @@ datacenter hosts rather than volunteers' devices, which removes risk to users
 in censored regions. We queried only public infrastructure resolvers, never
 open resolvers that may be home routers. Our rate limits are well below
 published guidance: a smooth (leaky-bucket) 100 queries per second per
-public-resolver transport, against Google's guidance of
+public-resolver transport, compared to Google's guidance of
 1,500~\cite{googlednsisp} and Quad9's of 500~\cite{quad9forwarder} (Cloudflare
-publishes none~\cite{cloudflareratelimit}), and 10 per second for the ISPs;
-averaged over a run, this is about 2 queries per second per transport. We
-found the ISP resolver addresses in public documentation, forums, and
-hostnames. Following the justice principle, the resolvers we query are the
-ones these blocking orders target, so our results can inform that policy. We
-never contacted the measured sites and coded their categories without
-visiting them.
+publishes none~\cite{cloudflareratelimit}), and 10 per second for the ISPs.
+We also considered the load on each site's authoritative nameservers. These
+sites are among the million most popular, and each receives at most 21
+queries per three-hour timeslot (one per stream), assuming the worst-case scenario
+where no resolver caches the answer. We found the ISP resolver addresses in public
+documentation, forums, and hostnames. Following the justice principle, the
+resolvers we query are the ones these blocking orders target, so our results
+can inform that policy. We never contacted the measured sites and coded their
+categories without visiting them.
 
 \section{Limitations}\label{sec:limitations}
 
 \begin{itemize}
   \item \textbf{Blatant failures only.} We only detect a missing or mangled
-    address, so our counts are a lower bound; we treat the study as a proof of
-    concept.
-  \item \textbf{Vantage points.} AWS hosts are not residential users, and we
-    queried the ISP resolvers from outside their networks, which may explain
-    the difference from Singh et al.'s Vodafone results. Hosts inside each ISP
-    would strengthen the ISP findings. We also used only three vantage points,
-    12 days, and one ISP per country.
+    address, so our counts are a lower bound on actual DNS manipulation;
+    regardless, we hope our study serves as a proof of concept for
+    multi-location, multi-resolver measurement.
+  \item \textbf{Collection points.} AWS hosts are not residential users, and
+    we queried the ISP resolvers from outside their networks. Hosts inside
+    each ISP would strengthen the ISP findings. We also used only three
+    collection locations, 12 days, and one ISP per country.
   \item \textbf{Domain list.} We sampled 20,000 Tranco domains. A 2025 leak
     from a censorship vendor shows that Tranco and Citizen Lab lists miss most
-    censored domains~\cite[p.~199]{feamsterfiltered}, so we undercount;
-    rerunning with another list is a command-line flag.
+    censored domains~\cite[p.~199]{feamsterfiltered}, so we likely undercount.
+    When another list is standardized, our measurement can be run against it
+    via a command-line argument.
   \item \textbf{IPv4 only.} We requested A records, not AAAA, although IPv6
     now carries a large share of traffic.
   \item \textbf{Hand-coded categories.} We coded 210 domains from the domain
@@ -37,10 +40,7 @@ visiting them.
     visiting the sites (many are pornographic or flagged as unsafe). Domain
     names can mislead, so labels can be wrong; we report categories rather
     than individual sites and treat per-category counts as approximate.
-  \item \textbf{Shared blocks.} The pipeline cannot see a block when at most
-    one of a region's four resolvers answers: Stage~2 needs two, and with none
-    answering Stage~1 calls the site regional. Two public resolvers sharing a
-    block is only detectable if the third public resolver and the ISP both
-    answer, so our user-facing claim covers the ISP blocks we identified, not
-    blocks shared by most of a region's resolvers.
+  \item \textbf{Shared blocks.} We measured only a handful of public
+    resolvers, so it was hard to tell whether a site was regionally
+    unavailable or whether every resolver in a region refused it.
 \end{itemize}

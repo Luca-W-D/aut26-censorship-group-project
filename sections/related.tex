@@ -4,41 +4,47 @@
 on volunteers, whose devices compare the answers of their ISP's resolver
 against Google's public resolver as the control. ICLab~\cite{iclab} compares
 answers from the ISP's resolver and from Google (to catch on-path
-manipulation) against its own control node. Both share a core difficulty:
-manipulated answers can look like the ordinary variation caused by geographic
-routing and CDN load balancing, so ``comparing'' two DNS answers is hard.
-OONI's reverse lookup, for example, misses overlap between sites that share a
-CDN. Our work tests the assumption both rely on: that a public resolver is an
-uncensored baseline.
+manipulation) against its own control node. As OONI admits, this shared
+approach has a core difficulty: manipulated answers can look like the
+ordinary variation caused by geographic routing and CDN load balancing, so
+comparing DNS answers accurately is challenging. OONI's reverse lookup, for
+example, misses overlap between sites that share a CDN. Our work tests the
+assumption both rely on: that a public resolver is an uncensored baseline.
 
-\paragraph{Many resolvers from one vantage point.} Later work improved on
-this by measuring many resolvers from a single location.
-Satellite~\cite{satellite} builds a bipartite graph of domains and IPs to
-separate CDN infrastructure from interference, querying open resolvers from
-one location. Iris~\cite{Pearce17} also measures many remote open resolvers
-from one location, adds richer checks (HTTP content, TLS certificates, AS)
-that catch subtle block pages while avoiding CDN false positives, and lays
-out an ethics framework: measuring without volunteers protects end users, and
-its open-resolver selection protects resolver operators. Both methods remain
-in use through Censored Planet~\cite{censoredplanet}. We borrow Iris's ethics
-framework but, unlike both, query from several locations.
+\paragraph{Many resolvers from one location.} Later work improved on this by
+measuring many resolvers from a single location. Satellite~\cite{satellite}
+builds a bipartite graph of domains and IPs to separate CDN infrastructure
+from interference, querying open resolvers from one location.
+Iris~\cite{Pearce17} also measures many remote open resolvers from one
+location, adds richer checks (HTTP content, TLS certificates, AS) that catch
+subtle block pages while avoiding CDN false positives, and lays out an ethics
+framework: measuring without volunteers protects end users, and its
+open-resolver selection protects resolver operators. Both methods remain in
+use through Censored Planet~\cite{censoredplanet}. We borrow Iris's ethics
+framework (and hope to eventually apply its robust manipulation methodology),
+but augment its approach by collecting data from multiple locations
+instead of one.
 
-\paragraph{Why one vantage point is not enough.} Large public resolvers use
+\paragraph{Why one location is not enough.} Large public resolvers use
 anycast\footnote{An anycast address is shared by many machines; the network
 routes each query to the nearest instance.}, so \texttt{8.8.8.8} and
-\texttt{1.1.1.1} serve each vantage point from a different instance. The
-resolver also sees the query's source address and can tailor its answer, and
-EDNS Client Subnet passes part of the client's address on to authoritative
-servers. A measurement from one location therefore sees one instance's
-policy. Platforms that do measure from many locations answer different
-questions: OONI compares local resolvers against one public resolver, and
-RIPE Atlas~\cite{ripeatlas} is mostly used to check whether DNS is available
-by region, not what it returns. We found little overlap between studies of
-many resolvers and studies from many locations.
+\texttt{1.1.1.1} serve each collection location from a different instance.
+The resolver also sees the query's source address and can tailor its answer,
+and EDNS Client Subnet passes part of the client's address on to
+authoritative servers. A measurement from one location therefore sees one
+instance's policy. Platforms that do measure from many locations answer
+different questions: OONI compares local resolvers against one public
+resolver. RIPE Atlas~\cite{ripeatlas} can direct DNS queries at a chosen
+resolver from probes worldwide, but many probes are hosted by volunteers,
+which Iris's framework avoids, and a user can generate at most 100,000
+results per day~\cite{ripeatlasudm}, far below the volume of our
+collection. We found little overlap between studies of
+multiple resolvers and studies that collected DNS data from multiple
+locations.
 
-\paragraph{Where we fit.} We query a few international vantage points against
-high-traffic public resolvers (not open resolvers) and one local ISP resolver
-per region. We collected both Do53 and DoH for the public resolvers, but
+\paragraph{Where we fit.} We query from a few international collection
+locations against high-traffic public resolvers and one local ISP resolver per
+region. We collected both Do53 and DoH for the public resolvers, but
 encryption only protects queries in transit, not whether the resolver returns
 the right answer; every block we measure is the resolver's own decision, so
 DoH and DoT cannot defend against it. Our analysis counts a resolver as

@@ -218,16 +218,13 @@ def regional_blocked(regional: list[dict], types: dict[str, str]) -> None:
     type_list = ordered_types(counts)
     biggest = max(n for c in counts.values() for n in c.values())
 
-    fig, axes = plt.subplots(1, len(regions), figsize=(7.0, 0.6 + 0.16 * len(type_list)), sharex=True,
+    fig, axes = plt.subplots(1, len(regions), figsize=(3.4, 0.5 + 0.14 * len(type_list)), sharex=True,
                              sharey=True, squeeze=False)
     for j, region in enumerate(regions):
         ax = axes[0][j]
         draw_panel(ax, counts[region], type_list, biggest, LABEL.get(region, region))
-        if j == len(regions) - 1:
-            ax.tick_params(axis="y", labelright=True)
     axes[0][0].invert_yaxis()
-    fig.suptitle("Regional Refusal", fontsize=10, color=INK)
-    fig.tight_layout(w_pad=1.0)
+    fig.tight_layout(w_pad=0.4)
     save(fig, "regional_blocked.png")
 
 
@@ -266,10 +263,10 @@ def latency_cdf(latency: list[dict]) -> None:
     regions = sorted({region for region, _column in hist})
     columns = PUBLIC + ["isp"]
 
-    fig, axes = plt.subplots(1, len(regions), figsize=(9.0, 2.6), sharex=True, sharey=True, squeeze=False)
+    fig, axes = plt.subplots(len(regions), 1, figsize=(3.4, 5.6), sharex=True, sharey=True, squeeze=False)
     print(f"{'region':<10} {'resolver':<12} {'responses':>10} {'p50 ms':>8} {'p90 ms':>8} {'p99 ms':>8}")
     for j, region in enumerate(regions):
-        ax = axes[0][j]
+        ax = axes[j][0]
         for column in columns:
             c = hist[(region, column)]
             if not c:
@@ -287,13 +284,13 @@ def latency_cdf(latency: list[dict]) -> None:
         ax.set_title(title, color=INK)
         ax.set_xscale("log")
         ax.grid(True, which="major", zorder=0)
-        ax.set_xlabel("Response latency (ms)")
+        ax.set_ylabel("Fraction of responses")
     axes[0][0].set_ylim(0, 1)
-    axes[0][0].set_ylabel("Fraction of responses")
+    axes[-1][0].set_xlabel("Response latency (ms)")
     fig.suptitle("Response Latency by Resolver (Do53)", fontsize=10, color=INK)
 
     handles, labels = axes[0][0].get_legend_handles_labels()
-    fig.tight_layout(w_pad=1.0)
+    fig.tight_layout(h_pad=0.8)
     fig.legend(handles, labels, loc="upper center", ncol=len(labels), frameon=False, fontsize=7,
                bbox_to_anchor=(0.5, 0.0))
     save(fig, "latency_cdf.png")
@@ -310,6 +307,9 @@ def stage1_sensitivity(rows: list[dict]) -> None:
             if lowest < theta / 100:
                 stacks[row["dominant_failure"]][i] += 1
     present = [failure for failure in FAILURE_COLOR if failure in stacks]
+    for theta in [15, 80, 85, 90]:
+        breakdown = {failure: stacks[failure][theta] for failure in present if stacks[failure][theta]}
+        print(f"Stage 1, θ = {theta}%: {sum(breakdown.values())} regional sites {breakdown}")
 
     fig, ax = plt.subplots(figsize=(7.0, 3.0))
     ax.stackplot(thetas, [stacks[failure] for failure in present],

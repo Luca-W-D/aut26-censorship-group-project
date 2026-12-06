@@ -3,14 +3,15 @@ To reach any content on the internet, everyday users depend on DNS resolvers,
 and the public resolvers that users once turned to as a trusted alternative to
 their ISP are now the subject of legal pressure to block content. We measure
 how a user's DNS experience depends on which resolver they ask and where they
-ask from. From three AWS vantage points (Ohio, Hyderabad, and Paris), we
+ask from. From three AWS collection locations (Ohio, Hyderabad, and Paris), we
 queried Cloudflare, Google, Quad9, and one local ISP resolver per region for
-20,000 Tranco domains every three hours for 12 days, 39.76 million queries in
-total. Public resolvers refuse different domains depending on where the query
-comes from: Google, the resolver prior work most often uses as an uncensored
-control, refused 14 domains only from Paris, and each refusal carries an
-Extended DNS Error citing a French court order. Censorship measurement
-therefore needs multiple vantage points. For users, the news is better: the
-three public resolvers together resolved every site the local ISP blocked,
-and querying them in parallel costs about the same latency as the local ISP.
+20,000 Tranco domains every three hours for 12 days, totaling 39.76 million
+queries. We found that public resolvers refuse different domains depending on
+where the query comes from: Google, the resolver prior work most often uses as
+an uncensored control, refused 14 domains only from Paris, and each refusal
+carries an Extended DNS Error citing a French court order. Censorship
+measurement therefore needs multiple collection locations. For users, the news
+is better: the three public resolvers together resolved every site the local
+ISP blocked, and querying them in parallel costs about the same latency as the
+local ISP.
 }

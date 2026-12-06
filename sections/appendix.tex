@@ -5,15 +5,16 @@
   \begin{subfigure}{\columnwidth}
     \centering
     \includegraphics[width=\columnwidth]{sensitivity_stage1.png}
-    \caption{Stage~1: regional sites at each ``blocked'' threshold, by
-    dominant failure. The count is 25 for any threshold from 47\% to 68\%.}
+    \caption{Stage~1: regional sites at each choice of a ``blocked''
+    threshold, categorized by dominant failure.}
     \label{fig:sensitivity-stage1}
   \end{subfigure}
   \begin{subfigure}{\columnwidth}
     \centering
     \includegraphics[width=0.85\columnwidth]{sensitivity_stage3.png}
-    \caption{Stage~3: resolvable (region, resolver, site) triples per 10\%
-    band of answer rate. Only the bottom band (below 10\%) is flagged.}
+    \caption{Stage~3: histogram of the percent of resolvable timeslots in
+    which each (region, resolver, site) combination answered. We only
+    consider the bottom 10\% as failures.}
     \label{fig:sensitivity-stage3}
   \end{subfigure}
   \caption{Sensitivity of the pipeline's thresholds.}
@@ -25,12 +26,12 @@
 Figure~\ref{fig:latency} shows the full latency distribution behind
 Table~\ref{tab:latency}.
 
-\begin{figure*}[t]
+\begin{figure}[H]
   \centering
-  \includegraphics[width=0.85\textwidth]{latency_cdf.png}
+  \includegraphics[width=\columnwidth]{latency_cdf.png}
   \caption{CDF of Do53 response latency for each resolver and region.}
   \label{fig:latency}
-\end{figure*}
+\end{figure}
 
 \section{Team roles}\label{app:roles}
 

@@ -2,89 +2,109 @@
 
 We measure the most blatant form of manipulation: does a resolver fail to
 return a usable IP address? Iris's richer checks (TLS certificates, HTTP
-content) would find more failures, but they need more time to implement and
-to vet ethically; focusing on blatant failures gives a lower bound that
-justifies follow-up work. Every (vantage point, resolver) pair queries the same
-domains at the same UTC moments, so differences come from the resolver and
-the location, not from timing.
+content) would find more failures, and our implementation of that logic would
+require additional time to validate technically and ethically; focusing on
+blatant failures gives a lower bound that justifies follow-up work. Every
+(collection location, resolver) pair queries the same domains at the same UTC
+moments, so differences come from the resolver and the location, not from
+timing.
 
-\paragraph{Vantage points.} We used three AWS EC2 instances: Ohio
-(\texttt{us-east-2})\footnote{Our dataset labels the Ohio vantage point
+\paragraph{Collection locations.} We used three AWS EC2 instances: Ohio
+(\texttt{us-east-2})\footnote{Our dataset labels the Ohio collection location
 \texttt{chicago}.}, Hyderabad (\texttt{ap-south-2}), and Paris
 (\texttt{eu-west-3}). Datacenter hosts avoid recruiting volunteers
-(\S\ref{sec:ethics}) and make the setup reproducible.
+(Section~\ref{sec:ethics}) and make the setup reproducible.
 
-\paragraph{Resolvers, domains, and schedule.} From every vantage point we
-queried three public resolvers over both Do53 and DoH: Cloudflare
-(\texttt{1.1.1.1}), Google (\texttt{8.8.8.8}), and Quad9's filtered service
-(\texttt{9.9.9.9}). Each vantage point also queried one local ISP resolver over
-Do53 only, since none offers DoH: CenturyLink/Lumen (\texttt{205.171.3.65}) in
-Ohio, Vodafone Vi (\texttt{182.19.95.34}) in Hyderabad, and Orange
-(\texttt{80.15.0.122}) in Paris. That gives 12 (vantage point, resolver) pairs
-and 21 (vantage point, resolver, transport) streams. Our domains come from the
-Tranco top one million~\cite{lepochat2019tranco}, downloaded on November 5,
-2026: ranks 1--10,000 plus 10,000 domains sampled uniformly from the rest
-(seed 2026). The sample is fixed for the whole study; the random half covers
-less popular sites, which are less likely to sit on CDNs. Runs started at
-00:00, 03:00, \ldots\ UTC at all three vantage points, so each three-hour
-\emph{timeslot} holds one run per vantage point. We collected from November 8,
-2026, 06:00 UTC to November 20, 03:00 UTC (12 days): 284 runs (Ohio 95,
-Hyderabad 94, Paris 95), all complete with no missing rows. Each run sent
-140,000 queries and took about 33.5 minutes, for 39,760,000 query records.
+\paragraph{Resolvers, domains, and schedule.} From every collection location
+we queried three public resolvers over both Do53 and DoH: Cloudflare, Google,
+and Quad9 (a filtered DNS provider that blocks domains on its threat list). Each collection location also queried one local
+ISP resolver over Do53 only, since none offers DoH: CenturyLink/Lumen in Ohio,
+Vodafone Vi in Hyderabad, and Orange in Paris. That gives 12 (collection
+location, resolver) pairs and 21 (collection location, resolver, transport)
+streams. Our domains come from the Tranco top one
+million~\cite{lepochat2019tranco}, downloaded on November 5, 2026: we join the
+top 10,000 sites plus 10,000 domains sampled uniformly from the rest (seed
+2026). This random sample is designed to capture less popular sites, which may
+not use CDNs, and is fixed for the study. Runs started at 00:00, 03:00,
+\ldots\ UTC at all three collection locations, so each three-hour
+\emph{timeslot} holds one run per collection location. We collected from
+November 8, 2026, 06:00 UTC to November 20, 03:00 UTC (12 days): 284 runs
+(Ohio 95, Hyderabad 94, Paris 95), all complete with no missing rows. Each run
+sent 140,000 queries and took about 33.5 minutes, for 39,760,000 query
+records.
 
-\paragraph{Collector.} The collector is written in Python with
-\texttt{dnspython} and \texttt{httpx} and asks for A records only. Do53 queries
+\paragraph{Collector.} The collector asks for A records only and is
+written in Python with \texttt{dnspython} and \texttt{httpx}. Do53 queries
 go over UDP and are retried over TCP if truncated; DoH reuses one HTTP/2
 connection per resolver per run. Each query has a 5~s timeout and no retries,
 each stream allows at most 50 queries in flight, and a run is capped at one
-hour (never reached). A leaky bucket limits each public-resolver transport to
-100 queries per second and each ISP to 10. For every query we record the
-timestamp, resolver, transport, domain, response code, IPs, CNAME chain,
-minimum TTL, latency, and any error. A script merges the per-run files, with no
-data dropped, into one file grouped by timeslot and vantage point, which we
-release.
+hour (although never reached). A leaky bucket, chosen to avoid spiky traffic,
+limits each public-resolver transport to 100 queries per second and each ISP
+to 10. For every query we record the timestamp, resolver, transport, domain,
+response code, IPs, CNAME chain, minimum TTL, latency, and any error. A script
+merges the per-run files, with no data dropped, into one file grouped by
+timeslot and collection region, which we release.
 
 \paragraph{Outcomes.} Each query has exactly one outcome: \emph{ip} (at least
 one public IPv4 address); \emph{invalid ip} (only loopback, private, or
 unspecified addresses such as \texttt{127.0.0.1} or \texttt{0.0.0.0});
-NXDOMAIN; REFUSED; SERVFAIL; NODATA (NOERROR with no records); another
-response code; a timeout; or a transport error. A resolver \emph{answers} a
-domain in a timeslot if either of its transports returned \emph{ip}.
+NXDOMAIN; REFUSED; SERVFAIL; NODATA (NOERROR with no records); any misc.
+response code (such as FORMERR or NOTIMP); a timeout; or a transport error. A
+resolver \emph{answers} a domain in a timeslot if either of its transports
+returned \emph{ip}.
 
-\paragraph{Analysis stages.} We filter the data in three stages
-(Fig.~\ref{fig:pipeline}).
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.8\columnwidth]{resolver_flow.png}
+  \caption{DNS resolution dependencies. A recursive resolver answers a user's
+  query by asking the root, TLD, and authoritative nameservers, so a failure
+  can come from the resolver or from any server it depends on.}
+  \label{fig:flow}
+\end{figure}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.7\textwidth]{resolver_enforced_blocks.png}
+  \caption{Consistent resolver failures (Stage~3 flags) by site category and
+  dominant failure, for each resolver and region. Cloudflare has no flags.
+  Categories with fewer than 5 flags are grouped as Other (Google's 2 Paris
+  ``Other'' flags are streaming sites).}
+  \label{fig:blocks}
+\end{figure*}
+
+\paragraph{Analysis stages.} We filter the data in three stages.
 \begin{itemize}
-  \item \textbf{Stage 1: regional sites.} A site is \emph{accessible} in a
-    region during a timeslot if at least one of the region's resolvers answers
-    it. A site is \emph{regional} if it is accessible in at least 90\% of
-    timeslots in one region and in less than 50\% in another. Regional sites
-    block a region themselves (\S\ref{sec:results-regional}), so we set them
-    aside.
+  \item \textbf{Stage 1: regional sites.} A site can geolocate incoming
+    requests and refuse queries via its authoritative nameserver
+    (Fig.~\ref{fig:flow}), so we separate these sites. We classify a site as
+    \emph{DNS-accessible} in a region during a timeslot\footnote{A timeslot is
+    one three-hour collection round.} if at least one of the region's
+    resolvers answers it. A site is \emph{regional} if it is DNS-accessible in
+    at least 90\% of timeslots in one region and in less than 50\% in another.
+    Regional sites seem to block a region themselves
+    (Section~\ref{sec:results-regional}; Appendix~\ref{app:sensitivity}), so
+    we set them aside.
   \item \textbf{Stage 2: unreliable DNS.} A site is \emph{resolvable} in a
     region during a timeslot if at least two of the region's four resolvers
     answer it. We drop (region, site) pairs resolvable in fewer than 75\% of
     the region's timeslots (flaky sites), and for the remaining pairs we ignore
-    the timeslots where at most one resolver answered (brief inconsistencies).
-  \item \textbf{Stage 3: resolver-enforced blocks.} We \emph{flag} a
-    (region, resolver, site) if the resolver answered in fewer than 10\% of the
-    timeslots where the site was resolvable, and record its most common
-    failure (its \emph{dominant failure}).
+    the timeslots where at most one resolver answered (brief site
+    unavailability).
+  \item \textbf{Stage 3: resolver-enforced blocks.} We \textbf{flag} a resolver
+    for a site when its regional peers could resolve the site but it almost
+    never could: it returned an address in fewer than 10\% of the timeslots in
+    which the site was resolvable, and we record its most common failure (its
+    \emph{dominant failure}).
 \end{itemize}
-The results barely move with these thresholds (Appendix~\ref{app:sensitivity}).
-Stage 1 finds the same 25 regional sites for any ``blocked'' threshold from
-47\% to 68\%. In Stage 3, 248 (region, resolver, site) triples answer less than
-10\% of the time (the flags) and only 4 answer 10--20\%, so the cutoff sits in
-a near-empty gap. For latency, we use every Do53 response, rounded up to
-0.1~ms; we leave out DoH because the ISPs only offer Do53. Finally, we
-hand-coded the 210 flagged and regional domains into categories, from the
-domain name when it was clear and otherwise from Google search snippets,
-without visiting the sites.
-
-\begin{figure*}[t]
-  \centering
-  \includegraphics[width=\textwidth]{pipeline.png}
-  \caption{Analysis pipeline: \texttt{aggregate.py} merges the per-run files,
-  \texttt{analyze.py} runs Stages 1--3 and writes the machine-readable
-  artifacts, and \texttt{graph.py} draws the figures.}
-  \label{fig:pipeline}
-\end{figure*}
+These stages depend on thresholds, but the choice of threshold has minimal
+effects on the results (Appendix~\ref{app:sensitivity}). In Stage~1, moving
+the ``blocked'' threshold anywhere from 15\% to 80\% changes the count only
+from 18 to 27 regional sites, and every one of them fails mostly with
+SERVFAIL, NODATA, or a mangled IP, errors that point to the site's own
+nameservers. In Stage~3, increasing our
+threshold from 10\% to 20\% flags only four additional (region, resolver,
+site) combinations, so our cutoff sits in a near-empty gap. For latency, we use
+every Do53 response, rounded up to 0.1~ms; we leave out DoH because the ISPs
+only offer Do53. Finally, we hand-coded the 210 flagged and regional domains
+into categories, from the domain name when it was clear and otherwise from
+Google search snippets, without visiting the sites.
