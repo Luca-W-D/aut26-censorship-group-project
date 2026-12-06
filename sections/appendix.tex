@@ -63,4 +63,23 @@ check in chat; we only used the claim once \texttt{analyze.py} computed it
 
 \section{AI usage}\label{app:ai}
 
-% TODO: prompts and how we verified the output
+We used Claude Code (Anthropic) to build the code for our data collection,
+augment our data analysis skills, and draft our report.
+
+\paragraph{Collection.} Given a technical specification, the AI drafted the collector,
+the EC2 setup script, the rate-test script, and the data explorer. We reviewed the code
+and caught issues such as a scheduling comparison and per-domain HTTPS
+handshakes. We ran every collection command on the EC2 hosts ourselves, only after
+this manual verification.
+
+\paragraph{Analysis.} The AI implemented \texttt{aggregate.py},
+\texttt{analyze.py}, and \texttt{graph.py} from stage definitions and
+thresholds we chose, and produced the threshold-sensitivity sweeps that
+informed those choices. We reviewed the code line by line for legibility.
+We hand-coded all site categories.
+
+\paragraph{Writing.} The AI turned our outline into a LaTeX draft and
+handled citations and layout; we revised every section. Every number in the
+paper is computed by \texttt{analyze.py} or \texttt{graph.py}, and we
+dropped claims the AI checked only in chat until code computed them
+(Appendix~\ref{app:reflection}).
