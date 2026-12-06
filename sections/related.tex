@@ -1,11 +1,46 @@
 \section{Related Work}\label{sec:related}
 
-Iris~\cite{Pearce17} is the closest prior work to our own. Pearce et al.\ used Iris to measure DNS global manipulation across 6,020 resolvers in 151 countries for 2,303 domains over two days in January 2017~\cite{Pearce17}. They compared these results against a control set of four resolvers (in IP address, AS, HTTP content, or certificate), declaring a response correct if it either matched these control results or returned a browser-trusted TLS credential~\cite{Pearce17}.
+\paragraph{Comparing a local resolver to a control.} OONI~\cite{ooni} relies
+on volunteers, whose devices compare the answers of their ISP's resolver
+against Google's public resolver as the control. ICLab~\cite{iclab} compares
+answers from the ISP's resolver and from Google (to catch on-path
+manipulation) against its own control node. Both share a core difficulty:
+manipulated answers can look like the ordinary variation caused by geographic
+routing and CDN load balancing, so ``comparing'' two DNS answers is hard.
+OONI's reverse lookup, for example, misses overlap between sites that share a
+CDN. Our work tests the assumption both rely on: that a public resolver is an
+uncensored baseline.
 
-We similarly plan to query various resolvers, but our focus is on the DNS providers themselves. We are assuming no access to prior information or a trusted control set. We are investigating: across a longer period of time, a week, and from the perspective of individual clients, what information can we gather by comparing resolvers’ behavior against themselves and each other.
+\paragraph{Many resolvers from one vantage point.} Later work improved on
+this by measuring many resolvers from a single location.
+Satellite~\cite{satellite} builds a bipartite graph of domains and IPs to
+separate CDN infrastructure from interference, querying open resolvers from
+one location. Iris~\cite{Pearce17} also measures many remote open resolvers
+from one location, adds richer checks (HTTP content, TLS certificates, AS)
+that catch subtle block pages while avoiding CDN false positives, and lays
+out an ethics framework: measuring without volunteers protects end users, and
+its open-resolver selection protects resolver operators. Both methods remain
+in use through Censored Planet~\cite{censoredplanet}. We borrow Iris's ethics
+framework but, unlike both, query from several locations.
 
-China’s Great Firewall (GFW), as investigated by Hoang et al.~\cite{Hoang21} provides insight into both the promise and limits of our approach. For reference, the GFW is an on-path injector, meaning that its forged reply (competing with the legitimate response) usually returns first and is accepted by the client~\cite{Hoang21}. Notably, the on-path injector triggers regardless of resolver~\cite{Hoang21}. Hoang et al.\ found that forged replies fall into 11 groups, the first ten of which (covering 12K out of 311K observed blocked domains) are sourced from a small pool of known IP addresses~\cite{Hoang21}. Group 10 on the other hand, accounting for the vast majority of blocked domains, dynamically injects over 560 IP addresses~\cite{Hoang21}.
+\paragraph{Why one vantage point is not enough.} Large public resolvers use
+anycast\footnote{An anycast address is shared by many machines; the network
+routes each query to the nearest instance.}, so \texttt{8.8.8.8} and
+\texttt{1.1.1.1} serve each vantage point from a different instance. The
+resolver also sees the query's source address and can tailor its answer, and
+EDNS Client Subnet passes part of the client's address on to authoritative
+servers. A measurement from one location therefore sees one instance's
+policy. Platforms that do measure from many locations answer different
+questions: OONI compares local resolvers against one public resolver, and
+RIPE Atlas~\cite{ripeatlas} is mostly used to check whether DNS is available
+by region, not what it returns. We found little overlap between studies of
+many resolvers and studies from many locations.
 
-Without prior knowledge it's hard to recognize censorship from the IP address alone. GFWatch, developed by Hoang et al.~\cite{Hoang21}, serves this role, maintaining a list of these addresses so as to identify where censorship is occurring under the GFW. Absent GFWatch's data, Hoang et al.\ suggest a client-side fallback: send two back-to-back queries and, for dynamically injected domains, treat responses that point to the same IP or AS as legitimate~\cite[\S8.2]{Hoang21}. The strategy requires knowing whether a domain is static or dynamic, since a static-group forgery would repeat as well, and the authors do not evaluate it.
-
-Two existing defenses, DNSSEC and encrypted transport, address DNS tampering directly. But they have their limitations. DNSSEC in particular requires setup by the owner. Citing compatibility problems and technical complications, DNSSEC sees limited adoption~\cite{Hoang21,Chung17}. Consider that even the cs.uchicago.edu website does not support DNSSEC. Encrypted transport, whether DoT or DoH, protects queries on the path to a resolver, but popular endpoints can still be blocked: in Basso's measurements from Kazakhstan, Iran, and China, while most endpoints were reachable, Cloudflare's and Google's were blocked most often~\cite{Basso21}. Furthermore, even encrypted requests can return forged content cached at a public resolver, as found by Hoang et al.~\cite{Hoang21}. This forged content would arrive intact even over an encrypted connection. Our approach fills a gap, in that we require no cooperation from resolver operators or site owners.
+\paragraph{Where we fit.} We query a few international vantage points against
+high-traffic public resolvers (not open resolvers) and one local ISP resolver
+per region. We collected both Do53 and DoH for the public resolvers, but
+encryption only protects queries in transit, not whether the resolver returns
+the right answer; every block we measure is the resolver's own decision, so
+DoH and DoT cannot defend against it. Our analysis counts a resolver as
+answering if either transport returns an address, and we keep the per-transport
+data in the released dataset for future work.

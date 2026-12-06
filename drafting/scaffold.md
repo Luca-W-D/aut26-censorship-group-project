@@ -80,47 +80,45 @@ P2: Vantage points
  - AWS EC2: Ohio (us-east-2), Hyderabad (ap-south-2), Paris (eu-west-3)
  - Why datacenter hosts: ethics (no volunteers), reproducibility; footnote on the `chicago` label
 
-P3-5: (maybe a section with bullets? seems shorter thna a paragraph each)
-Resolvers
- - Public, from every vantage point, over Do53 and DoH: Cloudflare 1.1.1.1, Google 8.8.8.8, Quad9 9.9.9.9 (filtered service)
- - One local ISP per vantage point, Do53 only (no DoH endpoint): CenturyLink/Lumen 205.171.3.65 (Ohio), Vodafone Vi 182.19.95.34 (Hyderabad), Orange 80.15.0.122 (Paris)
- - ISP IPs come from public documentation (link to Ethics E4)
- - 12 (vantage point, resolver) pairs; 21 (vantage point, resolver, transport) streams
-Domain sample
- - Tranco top-1M [lepochat2019tranco] downloaded 2026-11-05; ranks 1–10,000 + 10,000 sampled uniformly from the rest (seed 2026)
- - Fixed for the whole study; the random half covers non-CDN and self-hosted sites
-Schedule, dates, volume
- - Runs at 00:00, 03:00, … UTC at all three vantage points → each 3-hour timeslot has one run per vantage point
- - 2026-11-08 06:00Z → 2026-11-20 03:00Z (12 days) ✓
- - 284 runs (Ohio 95, Hyderabad 94, Paris 95) ✓; all complete, 0 missing rows ✓
- - 140,000 queries per run; 39,760,000 query records ✓; each run took ~33.5 min ✓
+P3: Resolvers, domains, and schedule
+ - Resolvers:
+   - Public, from every vantage point, over Do53 and DoH: Cloudflare 1.1.1.1, Google 8.8.8.8, Quad9 9.9.9.9 (filtered service)
+   - One local ISP per vantage point, Do53 only (no DoH endpoint): CenturyLink/Lumen 205.171.3.65 (Ohio), Vodafone Vi 182.19.95.34 (Hyderabad), Orange 80.15.0.122 (Paris)
+   - ISP IPs come from public documentation (link to Ethics E4)
+   - 12 (vantage point, resolver) pairs; 21 (vantage point, resolver, transport) streams
+ - Domain sample:
+   - Tranco top-1M [lepochat2019tranco] downloaded 2026-11-05; ranks 1–10,000 + 10,000 sampled uniformly from the rest (seed 2026)
+   - Fixed for the whole study; the random half covers non-CDN and self-hosted sites
+ - Schedule, dates, volume:
+   - Runs at 00:00, 03:00, … UTC at all three vantage points → each 3-hour timeslot has one run per vantage point
+   - 2026-11-08 06:00Z → 2026-11-20 03:00Z (12 days) ✓
+   - 284 runs (Ohio 95, Hyderabad 94, Paris 95) ✓; all complete, 0 missing rows ✓
+   - 140,000 queries per run; 39,760,000 query records ✓; each run took ~33.5 min ✓
 
-P6: Collector
+P4: Collector
  - Python, dnspython, httpx; A records only
  - Do53 over UDP, retried over TCP if truncated; DoH reuses one HTTP/2 connection per resolver per run
  - 5 s timeout, no retries; ≤50 in-flight queries per stream; 1 h run cap (never hit)
  - Leaky bucket: 100 QPS per public-resolver transport, 10 QPS for ISPs
  - Record per query: timestamp, resolver, transport, domain, rcode, IPs, CNAME chain, min TTL, latency, error
  - aggregate.py merges per-run files into one file, grouped by timeslot then vantage point
- - responses.jsonl.gz released (Google Drive); raw per-run files not published (say why)
+ - responses.jsonl.gz released (Google Drive); the per-run files are combined into it with no data dropped, so we publish the one file
 
-P8: Outcome classification
+P5: Outcome classification
  - Each query → exactly one outcome: ip (≥1 public IPv4) | invalid_ip (loopback, private, 0.0.0.0 …) | nxdomain | refused | servfail | nodata | other_rcode | timeout | transport_error
  - A resolver "answers" a domain in a timeslot if either transport returned ip (footnote: to control for on-path attacks, since we want to control against ISP intervention against resolvers)
 
-P9: Filtering and analysis stages (thresholds defined here only; Results refers back)
+P6: Filtering and analysis stages (thresholds defined here only; Results refers back)
  - Stage 1 (regional sites): accessible = ≥1 resolver in the region answers. Regional if accessible in ≥90% of timeslots in one region and <50% in another. Not included in later stages (code check: `analyze.py:398-399` ✓)
  - Stage 2 (unreliable DNS): a site is resolvable in a region during a timeslot if ≥2 of the region's 4 resolvers answer it
    - 2a, completely filter out flaky sites: drop (region, site) pairs resolvable in <75% of the region's timeslots
    - 2b, filter out brief inconsistencies for the remaining sites: ignore their timeslots where ≤1 of the region's resolvers answered, so Stage 3 only scores a resolver over timeslots where the site was resolvable
  - Stage 3 (resolver-enforced blocks): flag a resolver answering <10% of the timeslots where the site was resolvable; record its most common failure ("dominant failure")
- - Threshold sensitivity: results barely move with the thresholds. Stage 1 finds the same 25 regional sites for any blocked threshold from 47% to 68%; in Stage 3, 248 resolvers answer <10% of the time (the flags) and only 4 answer 10–20%, so the 10% cutoff sits in a near-empty gap ✓
-
-[figure: sensitivity_stage1.png, sensitivity_stage3.png]
+ - Threshold sensitivity: results barely move with the thresholds. Stage 1 finds the same 25 regional sites for any blocked threshold from 47% to 68%; in Stage 3, 248 resolvers answer <10% of the time (the flags) and only 4 answer 10–20%, so the 10% cutoff sits in a near-empty gap ✓ (figures in Appendix A)
  - Latency: every Do53 response, rounded up to 0.1 ms; DoH excluded from the comparison because the ISPs only offer Do53
  - Hand-coding of flagged domains into categories (site_types.csv, 210 domains ✓): from the domain name, else Google search snippets; never visited the sites
 
-[figure: pipeline.png]
+[figure: REPO_ROOT/analysis/pipeline.png]
 
 ---
 
@@ -184,7 +182,7 @@ P8: Google
  - Hyderabad: 3 REFUSED (1x-bet.mobi, stake.com, polymarket.com) all resolve from Paris
  - Possible Mechanism: anycast lets each location give different answers; datacenter/PoP map
 
-[figure: google-datacenter-locations.png]
+[figure: google-datacenter-locations.png; caption cites [googlelocations]]
 
 P9: Latency: public resolvers are as fast as, or faster than, the local ISP
  - Do53 only (the ISPs have no DoH, so every resolver is on the same transport); ~1.9M Do53 responses per (region, resolver) ✓. Median / p90 in ms ✓:
@@ -216,7 +214,7 @@ P11: Implications for users: query the public resolvers together
 
 # Section 5: Ethics
 E-intro: We adopted Iris's framework [Pearce17]
-E1: Datacenter vantage points, not volunteers
+E1: Datacenter vantage points, not volunteers (removes risk to users in censored regions)
 E2: Public infrastructure resolvers only, never open resolvers (home routers)
 E3: Leaky bucket (smooth, not bursty): 100 QPS vs. published guidance (Google 1,500 [googlednsisp], Quad9 500 [quad9forwarder], Cloudflare none [cloudflareratelimit]); 10 QPS for ISPs; ~2 QPS average per transport
 E4: ISP IPs from public documentation, forums, hostnames; justice principle: the resolvers we query are the ones these blocking orders target, and our results can inform that policy
@@ -235,10 +233,15 @@ L7: The pipeline can't see a block when at most one of the region's four resolve
 
 # Section 7: Conclusion (short)
 
+# Appendix A: Threshold sensitivity
+[figure: sensitivity_stage1.png, sensitivity_stage3.png]
+
 # Section: Team roles
 
 # Appendix: Reflection & AI usage (rubric item, 10 pts)
  - (a) didn't work: original H1–H3 (IP stability) weren't as interesting as the regional blocks after digging into the Europe situation; timing-script error → fixed latency numbers; Hyderabad OOM when spawning many worker pool
  - (b) surprise: Google's per-region REFUSED; India-only gambling allowlist; Pakistan's government websites blocking requests from India but not the US or France.
- - (c) a claim checked against data: 
+ - (c) claims checked against data / a running system:
+   - Google's Paris refusals: Stage 3 flagged them (`find_consistent_failures`, analyze.py:311-328 → consistent_failures.csv); the AI first framed them as "consistent with" French blocking orders, so we re-queried each from the Paris box (`dig +noall +comments`) and all 14 returned EDE 16 citing a French court order and a Lumen notice
+   - "No two public resolvers share a failure": the AI suggested it from a one-off check in chat; we didn't use it until analyze.py computed it (`find_shared_public_flags`, analyze.py:331-337, logged in main): 0 (region, site) pairs
  - AI-usage appendix: prompts + how we checked the output

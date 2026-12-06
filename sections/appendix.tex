@@ -1,0 +1,65 @@
+\section{Threshold sensitivity}\label{app:sensitivity}
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}{\columnwidth}
+    \centering
+    \includegraphics[width=\columnwidth]{sensitivity_stage1.png}
+    \caption{Stage~1: regional sites at each ``blocked'' threshold, by
+    dominant failure. The count is 25 for any threshold from 47\% to 68\%.}
+    \label{fig:sensitivity-stage1}
+  \end{subfigure}
+  \begin{subfigure}{\columnwidth}
+    \centering
+    \includegraphics[width=0.85\columnwidth]{sensitivity_stage3.png}
+    \caption{Stage~3: resolvable (region, resolver, site) triples per 10\%
+    band of answer rate. Only the bottom band (below 10\%) is flagged.}
+    \label{fig:sensitivity-stage3}
+  \end{subfigure}
+  \caption{Sensitivity of the pipeline's thresholds.}
+  \label{fig:sensitivity}
+\end{figure}
+
+\section{Latency distributions}\label{app:latency}
+
+Figure~\ref{fig:latency} shows the full latency distribution behind
+Table~\ref{tab:latency}.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.85\textwidth]{latency_cdf.png}
+  \caption{CDF of Do53 response latency for each resolver and region.}
+  \label{fig:latency}
+\end{figure*}
+
+\section{Team roles}\label{app:roles}
+
+% TODO: who did what
+
+\section{Reflection}\label{app:reflection}
+
+\paragraph{What did not work.} Our original hypotheses were about the
+stability of the returned IP addresses, but they proved less interesting than
+the regional blocks we found after digging into the situation in Europe, so we
+pivoted to analyzing failures. A timing error in our collection script
+produced wrong latency numbers, which we fixed. In Hyderabad, spawning a large
+worker pool ran the instance out of memory.
+
+\paragraph{What surprised us.} Google refused different domains in different
+regions; three gambling sites resolved only from India; and Pakistani
+government sites blocked requests from India but not from the United States or
+France.
+
+\paragraph{Claims we checked.} We first described Google's Paris refusals
+(flagged by \texttt{find\_consistent\_failures}, \texttt{analyze.py}
+lines 311--328) as only ``consistent with'' French blocking orders. We then
+re-queried each one from the Paris host with \texttt{dig}, and all 14 returned
+EDE 16 citing a French court order and a Lumen notice. Our AI assistant also
+suggested that no two public resolvers share a failure, based on a one-off
+check in chat; we only used the claim once \texttt{analyze.py} computed it
+(\texttt{find\_shared\_public\_flags}, lines 331--337), which found 0 such
+(region, site) pairs.
+
+\section{AI usage}\label{app:ai}
+
+% TODO: prompts and how we verified the output

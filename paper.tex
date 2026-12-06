@@ -3,6 +3,7 @@
 % General
 % -------
 \usepackage{pdflscape}
+\usepackage{float}
 
 % Bibliography
 % ------------
@@ -10,6 +11,13 @@
 
 % Commands
 % --------
+
+\graphicspath{{analysis/out/}{analysis/}{drafting/figures/}}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\dbltopfraction}{0.9}
+\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.8}
+\renewcommand{\dblfloatpagefraction}{0.8}
 
 \pgfsetarrows{latex-latex}
 \tikzset{%
@@ -31,7 +39,7 @@
 
 %%%%%%%%%%%%%%%%%%%%  TITLE/AUTHORS  %%%%%%%%%%%%%%%%%%%%%
 
-\title{Title}
+\title{PARALLAX: Publicly Accessible Resolvers against Longitudinal Location-Aware eXploration}
 
 \author{ Riya Singh (riyas) }
 \author{ Luke Jimenez (lukejimenez) }
@@ -53,12 +61,16 @@
 \input{related}
 \input{methodology}
 \input{results}
-\label{lastpage}\input{discussion}
+\input{discussion}
+\label{lastpage}\input{conclusion}
 
 \microtypesetup{protrusion=false}
 
 \newpage
 \printbibliography
+
+\appendix
+\input{appendix}
 
 \vfill
 \pagebreak

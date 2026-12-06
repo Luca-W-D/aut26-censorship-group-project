@@ -1,26 +1,16 @@
 \abstract{
-DNS translates domain names into IP addresses, but it was designed without
-security, which makes it an easy target for censorship. Manipulation, including
-censorship, is difficult to distinguish from expected variability caused by CDNs
-load balancing, and geographic routing. DNS is vulnerable to manipulation because
-its queries and responses are unencrypted and unauthenticated. Existing defenses carry a cost:
-DNSSEC requires server-side configuration that many network operators
-have not deployed (including the nationally renowned computer science department's \texttt{cs.uchicago.edu}), and DNS over HTTPS
-(DoH) runs over TCP and is slower than UDP-based DNS. Instead, can end users
-defend themselves by comparing what they see across a variety of
-providers or time horizons? To answer this, we measure DNS variability. Over one week, we will
-deploy vantage points in Chicago, Hyderabad, and Paris that every three hours
-resolve the 10,000 most popular domains from the Tranco list, plus 10,000
-sampled at random from the rest of its top one million to include smaller,
-less-resourced sites. Each vantage point queries four resolvers: Cloudflare,
-Google, Quad9, and one local ISP in its region (CenturyLink, Vodafone, and
-Orange, respectively). For every query, we will
-record latency, returned IP addresses, and failures. We test three hypotheses:
-records are consistent across providers within a region, the number of
-records per domain is stable over time, and the addresses themselves are relatively
-consistent over short time horizons. Also, to quantify the time cost of existing
-defenses, we compare the time to resolve requests over standard UDP and DoH.
-If we find that variability is low, then bare DNS alone can detect anomalies, and simple
-new client-side tooling could flag manipulation. If it is high, noise hides
-censorship, and heavier defenses such as DoH and DNSSEC are justified.
+To reach any content on the internet, everyday users depend on DNS resolvers,
+and the public resolvers that users once turned to as a trusted alternative to
+their ISP are now the subject of legal pressure to block content. We measure
+how a user's DNS experience depends on which resolver they ask and where they
+ask from. From three AWS vantage points (Ohio, Hyderabad, and Paris), we
+queried Cloudflare, Google, Quad9, and one local ISP resolver per region for
+20,000 Tranco domains every three hours for 12 days, 39.76 million queries in
+total. Public resolvers refuse different domains depending on where the query
+comes from: Google, the resolver prior work most often uses as an uncensored
+control, refused 14 domains only from Paris, and each refusal carries an
+Extended DNS Error citing a French court order. Censorship measurement
+therefore needs multiple vantage points. For users, the news is better: the
+three public resolvers together resolved every site the local ISP blocked,
+and querying them in parallel costs about the same latency as the local ISP.
 }

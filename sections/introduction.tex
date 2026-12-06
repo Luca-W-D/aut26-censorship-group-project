@@ -1,2 +1,53 @@
-\section{Introduction}\label{sec:intro}
+\section{Introduction}\label{sec:introduction}
 
+The Domain Name System (DNS) translates the names people type into the IP
+addresses computers connect to. It sits underneath nearly everything a device
+does: web browsing, operating system updates, and the configuration of
+hardware and even vehicles. Whoever answers a DNS query therefore decides what
+is reachable. DNS was designed as plaintext UDP, and today's cryptographic
+defenses only partly fix that. DNS over HTTPS (DoH)~\cite{rfc8484} and DNS over
+TLS (DoT) encrypt the query in transit, but they protect the communication,
+not the answer: the resolver can still return a wrong address, or none at all.
+DNSSEC authenticates the answer itself, but its adoption remains below
+10\%~\cite{sattler2026dnssec}, and a resolver can still simply decline to
+respond.
+Most traffic thus still depends on what an ISP or third-party resolver chooses
+to return.
+
+Resolvers get answers wrong both by accident and on purpose. In 2011,
+hijacked DNS servers in Brazil resolved \texttt{santander.com.br} to a
+phishing site~\cite{zscalerbrazil}. Indian ISPs block sites deliberately via
+DNS (NXDOMAIN or bogus IPs), HTTP, and SNI, and their blocklists differ: only
+27.6\% of blocked sites are blocked by all six ISPs Singh et al.\
+measured~\cite{singh2020india}. Because these blocks live in the ISP's
+resolver, users can route around them by switching resolvers; in Turkey in the
+2010s, ``8.8.8.8'', the address of Google's public resolver, was
+spray-painted on walls~\cite[p.~38]{feamsterfiltered}.
+
+That escape route is now under legal pressure too. Copyright and
+sports-streaming blocking orders have moved from ISPs to public resolvers. A
+French court imposed daily penalties on Quad9, which announced in October 2026
+that it would withdraw from France; OpenDNS had already left France and
+Portugal; and a Belgian order, now under appeal, requires Cloudflare, Google,
+and Cisco to block domains by January 2027~\cite{cloudflarequad9france}. If
+public resolvers block differently in different countries, both the users who
+rely on them and the researchers who use them as an uncensored baseline see a
+different internet depending on where they stand.
+
+We ask: \emph{how does an international user's DNS experience vary with their
+choice of resolver and their location?} Prior work measures either many
+resolvers from one location or one comparison from many locations
+(\S\ref{sec:related}); we combine multiple vantage points with multiple public
+resolvers. Our headline finding is that ``trusted'' public resolvers answer
+differently by region, which breaks the assumption that one public resolver
+can serve as a single, location-independent baseline. These results give
+researchers a reason to deploy Iris-style tooling~\cite{Pearce17} from many
+regions; give policymakers and courts evidence of how blocking orders are
+actually carried out, resolver by resolver; and give users a cheap defense. We
+release our dataset (39.76 million query records) and analysis code.
+
+The defense follows from our data. Cloudflare, Google, and Quad9 together
+resolved every site the local ISP blocked in our measurements, and no site was
+consistently failed by more than one of them in the same region. Their
+latencies are similar to the local ISP's, so a client can send the queries in
+parallel and take the first usable answer at little extra cost.
