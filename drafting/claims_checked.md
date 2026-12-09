@@ -27,7 +27,7 @@ Claims from our drafts that we checked against primary sources, for the Reflecti
 - **Claim (brainstorm.md, Related Work):** "OONI attempts a reverse lookup to differentiate these cases, but does not account for overlapping records caused by shared CDN domains."
 - **Source checked:** OONI spec ts-002, Notes section (link above).
 - **What it says:** "This means of seeding out false positive, though, is also not that effective since in some circumstances also the PTR record will point to a different domain name."
-- **Outcome:** The reverse lookup is real, but nothing in OONI's documentation mentions shared CDN overlap. We replaced the CDN wording with OONI's own admission of the weakness.
+- **Outcome:** The reverse lookup is real, but nothing in OONI's documentation mentions shared CDN overlap. We first replaced the CDN wording with OONI's own admission, then cut the sentence when reorganizing Related Work, since our method doesn't address that problem.
 
 ## 4. ICLab's baseline and the "assumes" quote
 
