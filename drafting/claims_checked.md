@@ -39,4 +39,16 @@ Claims from our drafts that we checked against primary sources, for the Reflecti
   - §IV-A: ICLab "compares them with responses to matching DNS queries from our control node".
   - §V-A: the quoted sentence describes cells of Fig. 5: "the other cells in the left-hand column count cases where censorship is being performed by the local DNS recursive resolver". It is not an assumption. The same section also reports "censorship by public DNS utilities only for a few sites from Russia, Bulgaria, and Iran".
   - We found no statement that Google is queried "to catch on-path manipulation".
-- **Outcome:** The quote was misread, and the on-path rationale was unsupported. The comparison itself holds: ICLab's control includes public-resolver answers seen from a US location. We rewrote the line to describe what ICLab actually records and compares.
+- **Outcome:** The quote was misread, and the on-path rationale was unsupported. ICLab does not assume public resolvers are uncensored. It explicitly counts cases where only the public resolver censors (Fig. 5). What it trusts is its control location, "where there is not anticipated to be censorship" (§III-E), a US academic network. We rewrote the line to describe what ICLab actually records and compares.
+
+## 5. Jin et al. "confirming" that popular public resolvers don't manipulate DNS
+
+- **Claim (our own draft of brainstorm.md, Related Work):** Jin et al. "found no manipulation by Cloudflare, Google, or Quad9's unfiltered resolver from five countries."
+- **Source checked:** Jin, Hao, Wang, Cotton, "Understanding the Impact of Encrypted DNS on Internet Censorship", WWW 2021: https://shhaos.github.io/papers/www21-DoE.pdf
+- **What it says:**
+  - §4.3.1: "We confirm that there is no DNS manipulation occurred in these popular resolvers" (1.1.1.1, 8.8.8.8, 9.9.9.10; Table 7).
+  - §4.3.2 builds the circumvention test on that premise: "As those popular DoT/DoH resolvers do not perform DNS manipulation, we expect to obtain the authentic IP addresses."
+  - Nowhere does the paper report how this was confirmed: no method, data, table, or vantage point.
+  - The same paper hedges against it. §2.1 says "a resolver itself may have a list of undesired domains", and footnote 4 says Quad9's 9.9.9.9 resolvers "do enable some censorship policies". §3.4.1 finds that "69.7% of the DoT resolvers… manipulate DNS responses for at least one domain" among the 3,813 it measured. The paper does not break this down by provider for Cloudflare, Google, or Quad9.
+  - Its vantage points were in China, Denmark, Iran, Portugal, and the US. Of these, only the US overlaps with ours (Ohio, Hyderabad, Paris).
+- **Outcome:** We had credited Jin et al. with a finding, but the paper only asserts it, without reported evidence. We rewrote the sentence to say exactly that. Whether these resolvers manipulate answers, and where, is what our measurement tests. We do not claim Jin et al. were wrong for their own countries: in the US, the one country we share, we also saw no Google blocking.
