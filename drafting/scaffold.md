@@ -1,247 +1,294 @@
-# PARALLAX: paper scaffold
+# PARALLAX: paper scaffold (v2)
 
-Numbers marked ✓ were checked on 2026-12-05 against `data-explorer/data/*/*.json` (run summaries) or
-`analysis/out/*.csv`. `[key]` = BibTeX key in `paper.bib`.
-Naming: the US vantage point is **Ohio** everywhere in the paper (the dataset labels it `chicago`, so say so once in a footnote).
+Conventions: "collection location" (never "vantage point"), "timeslot" = one 3-hour round, "public resolver"
+(never "open resolver" for what we measure; "open resolver" only when describing Iris/Satellite).
+Ohio is labeled `chicago` in the dataset (footnote once, §3.2). `[key]` = BibTeX key.
+Numbers checked 2026-12-09 against `analysis/out/*.csv`. Numbers exclude three misconfigured sites (see below).
+`→ §x` = argued in §x; refer back, don't repeat.
 
----
+Top-level sections follow project_writeup.md: Abstract, Introduction, Related Work, Methodology, Results,
+Ethics and Limitations, then appendices (team roles, reflection, AI usage). No Discussion or Conclusion section.
 
-# Section: Abstract
-A1: One-paragraph summary
- - Problem: To access any content on the internet, eveyrday users depend DNS resolvers. These DNS resolvers, including previously trusted public DNS resolvers, are increasingly the subject of legal pressure to block certain content.
- - Method: 3 AWS vantage points (Ohio, Hyderabad, Paris) × 3 public resolvers + 1 local ISP each, 20k Tranco domains, every 3 h for 12 days, 39.76M queries
- - Finding: public resolvers, including Google (often the "trusted" control), refuse different domains depending on where the query comes from
- - Takeaway: censorship measurement needs multiple vantage points; the three public resolvers together resolved every site the local ISP blocked, and querying them in parallel costs about the same latency
+Page budget (two-column ACM, ~950 words/page with savetrees); references may run past page 6:
+Intro 0.75 · Related 0.8 · Method 0.9 · Results 2.2 (incl. implications, 2 figs + 2 tables) · Ethics/Limits 0.6
+→ ~5.3 pages of body + figures. Tight but feasible without cutting ideas; see "Space" at the end.
 
----
-
-# Section 1: Introduction
-P1: DNS is foundational to the modern internet but naively designed
- - Translates names for browsing; also built into OS, hardware, and vehicle configuration
- - Whoever answers the query decides what is reachable
- - Originally designed as plaintext UDP packets; current cryptographic defenses can secure communication: DoH, DoT.
- - Those defenses though only secure the communciation; DNSSEc secures the actual content, but adoption is still below 10% as of 6/25 (src: https://www.sciencedirect.com/journal/international-journal-of-information-management-data-insights), and resolves can merely choose not to respond)
- - Therefore, most traffic is still dependent on the responses of ISP/3rd-party DNS resolvers
-
-P3: Resolvers get it wrong, by accident and on purpose
- - Accident/attack: Brazil 2011: hijacked DNS servers resolved santander.com.br to a phishing site [zscalerbrazil] (careful wording: the post says "hijacked DNS servers" / a "poisoned BR nameserver"; it doesn't say the ISP did it on purpose)
- - On purpose: Indian ISPs block via DNS (NXDOMAIN, bogus IPs), HTTP, and SNI; blocklists differ across ISPs, and only 27.6% of blocked sites are blocked by all six [singh2020india]
- - Transition via example of Turkey in 2010s: "8.8.8.8" spray-painted on walls [feamsterfiltered, p. 38]. Shows that the choice of resolver matters, since users could bypass by changing resolvers!
-
-P4: The pressure now reaches public resolvers
- - Copyright and sports-streaming blocking orders moved from ISPs to public resolvers
- - France: court imposed daily penalties on Quad9, which announced in Oct 2026 that it would withdraw from France; OpenDNS previously left France and Portugal; a Belgian order requires Cloudflare, Google, and Cisco to block by Jan 2027 (under appeal); a French court declined penalties against Cloudflare [cloudflarequad9france]
- - Litigation has run for months
-
-P5: Research question and contribution
- - RQ: how does an international user's DNS experience vary with their choice of resolver and their location?
- - Contribution: combine multiple vantage points with multiple public resolvers; prior work does one or the other
- - Headline: "trusted" public resolvers vary by region → breaks the single-baseline assumption
- - Who can act: researchers (deploy Iris-style tooling from many regions); policymakers and courts (evidence of how blocking orders actually get carried out); users (P6)
- - Released dataset (responses.jsonl.gz, 39.76M rows ✓) and code
-
-P6: Good news for users
- - Together, Cloudflare / Google / Quad9 resolved every site the local ISP blocked
- - Their latencies are similar, and a client can send the queries in parallel and take the first usable answer, so the workaround costs little extra time
+Excluded sites: the three domains coded Misconfigured (stluke.com.ph, armstrongtoolsupply.com, bybanking.com) are
+dropped after Stage 1 via EXCLUDED_DOMAINS in analyze.py. Mentioned once, briefly, in §3.6. All counts below exclude them.
 
 ---
 
-# Section 2: Related Work
-P1: Comparing local resolvers to a control
- - OONI [ooni]: volunteers; compares the ISP resolver against Google as the control (dns-consistency test)
- - ICLab [iclab]: compares ISP & Googles (the latter because of on-path manipulation) against a central control compares against its own control node
- - Shared weakness: hard to 'compare' DNS responses, as manipulation looks like geo/CDN load balancing; OONI's reverse lookup misses shared-CDN overlap
-
-P2: These early studies were improved by future researchers, especially through two papers that measured many resolvers from one vantage point
- - Satellite [satellite]: bipartite domain–IP graph to handle CDNs; open resolvers queried from one location
- - Iris [Pearce17]: also one measurement location against many remote open DNS resolvers ("vantage points"); builds a robust ethics frameworks (explicitly explains why their volunteer-less architecture protects end users; also the open resolver selection process protect open-resolver operators) and richer checks (HTTP content, TLS certs, AS) that catch subtle in-network blockpages while avoiding CDN false positives
- - The methodologies of Satellite and Iris are still in use through Censored Planet, now named Satellite-v2 (https://docs.censoredplanet.org/dns.html) [censoredplanet]
-
-P3: Why one vantage point isn't enough
- - Anycast (footnote: definition): 8.8.8.8 / 1.1.1.1 serve each vantage point from a different instance
- - The resolver sees the source IP and can tailor its answer
- - EDNS Client Subnet passes the client subnet to authoritative servers (Iris quote, footnote)
- - Multi-location platforms answer different questions: OONI (local vs. public only), RIPE Atlas [ripeatlas] (availability, not content; footnote: CloudLooking.Glass)
- - Gap: little overlap between "many resolvers" studies and "many locations" studies
-
-P4: Where we fit
- - A few international vantage points × high-traffic public resolvers (not open resolvers) + one local ISP each
- - DoH/DoT note (short, possibly a footnote): encryption protects the DNS packets in transit, not whether the resolver returns the right answer. Every block we measure is the resolver's own decision, so DoH/DoT can't defend against it. (Our DoH queries saw the same blocks as Do53, since a resolver "answers" if either transport returns an IP). We still collected this data, though, for DoH and D53 for all non-ISP resolvers since future research may want to use our dataset
+# Abstract
+A1: One paragraph
+ - Problem: users depend on DNS resolvers to reach any content; the public resolvers they turned to as a trusted alternative to their ISP are now under legal pressure to block
+ - Method: 3 AWS collection locations (Ohio, Hyderabad, Paris) × Cloudflare, Google, Quad9 + one local ISP each; 20,000 Tranco domains every 3 hours for 12 days; 39.76M queries
+ - Finding: public resolvers refuse different domains depending on where the query comes from. Google, the resolver prior work most often uses as an uncensored control, refused 14 domains only from Paris, each with an Extended DNS Error citing a French court order
+ - Takeaway: censorship measurement needs multiple collection locations; for users, no site the local ISP blocked was blocked by more than one public resolver, and querying all three in parallel costs about the same latency as the local ISP
 
 ---
 
-# Section 3: Methodology
-P1: Overview
+# 1 Introduction
+P1: Whoever answers a DNS query decides what is reachable
+ - DNS underlies all web access, and is also built into configuration of OSes, hardware, vehicles
+ - Designed assuming trustworthy parties, plaintext UDP
+ - DoH/DoT [rfc8484] protect the query in transit, not the answer: the resolver can still return a wrong address, or none
+ - DNSSEC authenticates the answer, but adoption is below 10% [sattler2026dnssec], and a resolver can still decline to respond
+ - So most users depend entirely on their ISP's resolver or a large public one
+ - (This is the only place the "encryption doesn't help" argument is made; §2.4 and §3 refer back)
+
+P2: Resolvers get it wrong, by accident and on purpose; switching resolvers is the classic workaround
+ - Brazil 2011: hijacked DNS servers resolved santander.com.br to a phishing site [zscalerbrazil]
+ - Indian ISPs block deliberately via DNS (NXDOMAIN, bogus IPs), among other methods [singh2020india]
+ - When the block lives in the ISP's resolver, users route around it: in 2010s Turkey, "8.8.8.8" was spray-painted on walls [feamsterfiltered, p. 38]. The public resolver became the escape hatch, as people assume they're trustworthy (cite paper)
+
+P3: This source of truth is now under pressure
+ - European rights holders and courts now demand that public resolvers block sports-streaming sites
+ - France: court imposed daily penalties on Quad9, which refused and is withdrawing from France; OpenDNS already left France and Portugal; a Belgian order (under appeal) requires Cloudflare, Google, and Cisco to block by January 2027 [cloudflarequad9france]
+ - If public resolvers block differently in different countries, both their users and the researchers who use them as an uncensored baseline see a different internet depending on where they stand
+
+P4: Research question, approach, contributions
+ - RQ: how does an international user's DNS experience vary with their location and choice of resolver?
+ - Approach: multiple collection locations × multiple resolvers (prior work does one or the other, → §2), without assuming any resolver is correct
+ - Contributions (bulleted, compact):
+   1. A 12-day, 39.76M-query dataset from three countries, released with analysis code
+   2. Evidence that a public resolver's answers depend on the collection location: Google refused 14 domains only from Paris, each citing a French court order (§4.4) which informs future research
+   3. A per-resolver picture of how blocking is carried out: NXDOMAIN, sinkhole, REFUSED (§4.2–4.4)
+   4. For users: no ISP-blocked site was blocked by more than one public resolver, and parallel queries cost about one ISP lookup (§4.5, §4.7)
+
+P5: Who can act (one sentence each; details → §4.6–4.7)
+ - Researchers: run Iris-style tooling from many locations, record Extended DNS Errors
+ - Policymakers and courts: evidence of how an order is carried out, resolver by resolver
+ - Users: query several public resolvers in parallel
+
+---
+
+# 2 Related Work
+P0 (one sentence): We extend DNS manipulation measurement; we organize prior work by how many resolvers and how many locations it measures from, since our contribution is combining the two.
+
+## 2.1 Local resolvers checked against a control
+P1:
+ - OONI detects many kinds of interference, including DNS, from volunteer probes [oonitanzania]. Its original DNS consistency test compared the ISP's answers against Google's resolver, "which we assume to not be tampered with" [ooni-dnspage, ooni-ts002]; that test is obsolete, and the current test compares against a DNS query OONI runs from its own network [ooni-ts017]
+ - ICLab records answers from both the local resolver and a public resolver, and compares them with the same queries from a control node in a US academic network [iclab §III-D, §III-E, §IV-A]
+ - Both target the most-studied case, a local resolver manipulating answers
+ - How we differ: they trust a single control (a resolver or a location); we compare several resolvers against each other in each region, looking for differences rather than "correctness"
+
+## 2.2 Many resolvers from one location
+P2: Satellite and Iris
+ - Satellite queried ~280,000 open resolvers from one host, using domain–IP bipartite graphs to separate CDNs from manipulation [satellite §1, §5]
+ - Iris queried 6,020 open resolvers in 151 countries [Pearce17 Table 1], and contributed (i) an ethics framework protecting resolver operators and avoiding volunteers [Pearce17 §1, §3.2] (we adopt it, → §5.1), and (ii) richer checks (HTTP content, TLS certificates, AS) [Pearce17 §3.5]
+ - These richer checks are valuable since they separate nominal cases like geographic routing and CDN roundrobining from genuine DNS manipulation. This is a much more rigorous approach than the former group, who cite their own inability to acount for these cases. We'd like to employ this methodology in the future
+ - ICLab estimated 83.8% of Satellite-Iris's "censored" responses may be false positives from its fallback to a single control resolver [iclab §VII]
+ - Censored Planet adopted "a synthesis of Satellite and Iris" [censoredplanet-ccs20] and still collects [censoredplanet-dashboard]
+
+P3: The gap: one location sees one policy
+ - Both ran from one collection point [satellite §1; Pearce17 §3.6]
+ - Three reasons the location matters, all relevant to public resolvers:
+   1. Anycast (footnote: an anycast address is shared by many machines; traffic goes to the nearest one) means 8.8.8.8 and 1.1.1.1 are different machines in different places [googlednsfaq, cloudflare1111]
+   2. The resolver sees the source IP and can tailor its answer; Iris itself names this evasion [Pearce17 §3.6] (quote: "ISP resolvers could choose to manipulate only their own customers")
+   3. EDNS Client Subnet exposes the client's subnet to authoritative servers; of ours, only Google sends it [googleecs; cloudflarefaq; quad9services]
+ - How we differ: we keep Iris's ethics but collect from several locations (we leave its richer checks to future work, → §3.1)
+ - (The mechanism paragraph in §4.4 and §4.6 refer back here rather than re-explaining anycast/ECS)
+
+## 2.3 Public resolvers from many locations
+P4: Multi-location platforms answer different questions
+ - OONI measures the probe's own resolver; a lookup to 8.8.8.8 is only an extension [ooni-ts017]
+ - RIPE Atlas is the closest infrastructure match, but (i) its DNS use is mostly availability monitoring (≥85,538 DNS tests and pings fed one availability tracker in a single day [apnic-atlas2026; cloudlookingglass]), (ii) probes are volunteer-hosted [ripeatlas], and (iii) a user can generate at most 100,000 results/day [ripeatlasudm], far below our ~3.3M/day
+ - Transition: some multi-location studies did query several resolvers, but not to audit them. They compared a local resolver against one public resolver [iclab §V-A], attributed interference with public resolvers to ISPs on the path [anderson2014], or, in 2020, queried Cloudflare, Google, and Quad9's unfiltered resolver from five countries while asserting, without reported evidence, that they "do not perform DNS manipulation" [jin2021 §4.3]
+
+## 2.4 Where we fit
+P5: How our methodology is different
+ - A few international collection locations × high-traffic public resolvers + one local ISP per location, after courts began ordering the public resolvers themselves to block [cloudflarequad9france]
+ - We drop the assumption that any resolver, public or ISP, is correct
+ - (DoH note removed from here: the "encryption protects transit, not the answer" point is made once in §1 P1; the transport rule is stated once in §3.2)
+ - Existing methods and datasets cannot answer our research question: single-location studies see one instance of each resolver (§2.2), and multi-location studies take public resolvers as correct (§2.3). Answering it requires observing the same resolvers from several countries at the same time, which motivates a new collection rather than reanalysis of existing data
+
+---
+
+# 3 Methodology
+## 3.1 Scope and design
+P1:
  - Goal: measure the most blatant manipulation: does a resolver fail to return a usable IP?
- - Why: the more robust methods of manipulation detection by Iris would identify more failure points. However, we would need more time to properly verify the ethics and implementations of those other collection methods (TLS certificates + port 80). Instead, we focused on the most blatant examples to establish a lower bound and justify follow-up rsearch.
- - Design: same domains at the same UTC moments for every (vantage point, resolver) pair
+ - Why not Iris's richer checks (TLS, HTTP content, AS, PTR): they need more time to validate technically and ethically. Blatant failures give a lower bound that justifies follow-up (this is the single statement of scope; §4 and §5.2 L1 refer back)
+ - Design: every (collection location, resolver) pair queries the same domains at the same UTC moments, so differences come from resolver and location, not timing
 
-P2: Vantage points
- - AWS EC2: Ohio (us-east-2), Hyderabad (ap-south-2), Paris (eu-west-3)
- - Why datacenter hosts: ethics (no volunteers), reproducibility; footnote on the `chicago` label
+## 3.2 Collection locations and resolvers
+P2:
+ - AWS EC2 in Ohio (us-east-2; footnote: labeled `chicago` in the dataset), Hyderabad (ap-south-2), Paris (eu-west-3). Datacenter hosts avoid volunteers (→ §5.1) and are reproducible
+ - Public resolvers from every location over Do53 and DoH: Cloudflare 1.1.1.1, Google 8.8.8.8, Quad9 9.9.9.9 (Quad9's filtered service, which blocks domains on its threat list)
+ - One local ISP per location, Do53 only (none offers DoH): CenturyLink/Lumen 205.171.3.65 (Ohio), Vodafone Vi 182.19.95.34 (Hyderabad), Orange 80.15.0.122 (Paris); addresses from public documentation (→ §5.1 E4)
+ - 12 (location, resolver) pairs; 21 (location, resolver, transport) streams
+ - Transport rule, stated once: we query public resolvers over both transports so an on-path interferer on one cannot masquerade as the resolver; a resolver *answers* a domain in a timeslot if either transport returned a usable IP. Per-transport records are kept in the released dataset. After this, transports are only mentioned again for latency (§4.5)
 
-P3: Resolvers, domains, and schedule
- - Resolvers:
-   - Public, from every vantage point, over Do53 and DoH: Cloudflare 1.1.1.1, Google 8.8.8.8, Quad9 9.9.9.9 (filtered service)
-   - One local ISP per vantage point, Do53 only (no DoH endpoint): CenturyLink/Lumen 205.171.3.65 (Ohio), Vodafone Vi 182.19.95.34 (Hyderabad), Orange 80.15.0.122 (Paris)
-   - ISP IPs come from public documentation (link to Ethics E4)
-   - 12 (vantage point, resolver) pairs; 21 (vantage point, resolver, transport) streams
- - Domain sample:
-   - Tranco top-1M [lepochat2019tranco] downloaded 2026-11-05; ranks 1–10,000 + 10,000 sampled uniformly from the rest (seed 2026)
-   - Fixed for the whole study; the random half covers non-CDN and self-hosted sites
- - Schedule, dates, volume:
-   - Runs at 00:00, 03:00, … UTC at all three vantage points → each 3-hour timeslot has one run per vantage point
-   - 2026-11-08 06:00Z → 2026-11-20 03:00Z (12 days) ✓
-   - 284 runs (Ohio 95, Hyderabad 94, Paris 95) ✓; all complete, 0 missing rows ✓
-   - 140,000 queries per run; 39,760,000 query records ✓; each run took ~33.5 min ✓
+## 3.3 Domains and schedule
+P3:
+ - Tranco top-1M [lepochat2019tranco], downloaded Nov 5, 2026: ranks 1–10,000 + 10,000 sampled uniformly from the rest (seed 2026), to include less popular sites that may not use CDNs; fixed for the study
+ - Runs at 00:00, 03:00, … UTC at all three locations (one run per location per timeslot); Nov 8 06:00 UTC – Nov 20 03:00 UTC (12 days)
+ - 284 runs (Ohio 95, Hyderabad 94, Paris 95), all complete, no missing rows; 140,000 queries per run, ~33.5 min each; 39,760,000 query records
 
-P4: Collector
- - Python, dnspython, httpx; A records only
+## 3.4 Collector
+P4:
+ - Python, dnspython + httpx; A records only
  - Do53 over UDP, retried over TCP if truncated; DoH reuses one HTTP/2 connection per resolver per run
- - 5 s timeout, no retries; ≤50 in-flight queries per stream; 1 h run cap (never hit)
- - Leaky bucket: 100 QPS per public-resolver transport, 10 QPS for ISPs
- - Record per query: timestamp, resolver, transport, domain, rcode, IPs, CNAME chain, min TTL, latency, error
- - aggregate.py merges per-run files into one file, grouped by timeslot then vantage point
- - responses.jsonl.gz released (Google Drive); the per-run files are combined into it with no data dropped, so we publish the one file
+ - 5 s timeout, no retries; ≤50 queries in flight per stream; 1 h run cap (never reached)
+ - Leaky-bucket rate limit (smooth, not bursty): 100 qps per public-resolver transport, 10 qps per ISP (justified → §5.1 E3)
+ - Recorded per query: timestamp, resolver, transport, domain, rcode, IPs, CNAME chain, min TTL, latency, error
+ - aggregate.py merges the per-run files (nothing dropped) into one file grouped by timeslot and location; this is the released dataset
 
-P5: Outcome classification
- - Each query → exactly one outcome: ip (≥1 public IPv4) | invalid_ip (loopback, private, 0.0.0.0 …) | nxdomain | refused | servfail | nodata | other_rcode | timeout | transport_error
- - A resolver "answers" a domain in a timeslot if either transport returned ip (footnote: to control for on-path attacks, since we want to control against ISP intervention against resolvers)
+## 3.5 Outcome classification
+P5:
+ - Each query gets exactly one outcome: ip (≥1 public IPv4) | mangled IP (loopback, private, unspecified, reserved/multicast, e.g. 127.0.0.1, 0.0.0.0) | NXDOMAIN | REFUSED | SERVFAIL | NODATA (NOERROR, no A record) | other rcode (FORMERR, NOTIMP) | timeout | transport error
+ - Two families used in §4: *explicit failures* (error rcodes, timeouts, NODATA) and *mangled IPs*. (Moved here from Results P2 to avoid defining them twice)
 
-P6: Filtering and analysis stages (thresholds defined here only; Results refers back)
- - Stage 1 (regional sites): accessible = ≥1 resolver in the region answers. Regional if accessible in ≥90% of timeslots in one region and <50% in another. Not included in later stages (code check: `analyze.py:398-399` ✓)
- - Stage 2 (unreliable DNS): a site is resolvable in a region during a timeslot if ≥2 of the region's 4 resolvers answer it
-   - 2a, completely filter out flaky sites: drop (region, site) pairs resolvable in <75% of the region's timeslots
-   - 2b, filter out brief inconsistencies for the remaining sites: ignore their timeslots where ≤1 of the region's resolvers answered, so Stage 3 only scores a resolver over timeslots where the site was resolvable
- - Stage 3 (resolver-enforced blocks): flag a resolver answering <10% of the timeslots where the site was resolvable; record its most common failure ("dominant failure")
- - Threshold sensitivity: results barely move with the thresholds. Stage 1 finds the same 25 regional sites for any blocked threshold from 47% to 68%; in Stage 3, 248 resolvers answer <10% of the time (the flags) and only 4 answer 10–20%, so the 10% cutoff sits in a near-empty gap ✓ (figures in Appendix A)
- - Latency: every Do53 response, rounded up to 0.1 ms; DoH excluded from the comparison because the ISPs only offer Do53
- - Hand-coding of flagged domains into categories (site_types.csv, 210 domains ✓): from the domain name, else Google search snippets; never visited the sites
+## 3.6 Analysis stages
+P6: (thresholds defined only here; §4 refers back by stage number)
+ - Stage 1, regional sites: a site is DNS-accessible in a region in a timeslot if ≥1 of the region's resolvers answers. Regional if accessible in ≥90% of timeslots in one region and <50% in another; set aside (§4.1)
+ - Stage 2, unreliable DNS: resolvable in a region/timeslot if ≥2 of its 4 resolvers answer. Drop (region, site) pairs resolvable in <75% of timeslots (flaky); for the rest, ignore timeslots where ≤1 resolver answered (brief outages)
+ - Stage 3, resolver-enforced blocks: flag a resolver that answered in <10% of the timeslots where the site was resolvable; record its dominant failure. (We ignore three sites with clearly misconfigured DNS.)
+ - Robustness (one sentence each): a Stage 1 "blocked" threshold anywhere from 15% to 80% gives 18–27 regional sites, all dominated by SERVFAIL/NODATA/mangled IP (Fig. A1). Stage 3: 241 triples answer <10% of the time and only 3 answer 10–20%, so the cutoff sits in a near-empty gap
+ - [figure? analysis/pipeline.png — recommend cut for space; the stage list is already concise]
 
-[figure: REPO_ROOT/analysis/pipeline.png]
-
----
-
-# Section 4: Results
-P1: Scope
- - We measure only the most blatant failure (no usable IP); future work: Iris-style HTTP/AS/PTR checks to catch blockpages on an ISP's own network
- - Even so, it finds real manipulation and regional patterns
- - Two types of error: explicit responses (error rcodes, timeouts, nodata), and mangled IPs Mangled IP: invalid_ip (loopback / private / unspecified)
- - Compared within a region (resolver vs. resolver) and across regions
-
-[figure: resolver_flow.png, DNS resolution dependencies]
-
-P3: Separating the site's own geo-blocking (Stage 1)
- - Recursive resolvers depend on authoritative nameservers, so a site can refuse a whole region itself
- - 25 regional sites ✓ (see §3 for the thresholds)
-
-[figure: regional_blocked.png]
-
-P4: What regional sites look like
- - Hyderabad sees the most: 19 sites unreachable only from India ✓ (Government 8, Intl. Business 6, Education 2, Gambling 1, Infra 1, Social 1)
- - Pakistani government sites resolve from Ohio/Paris but not India; other foreign government sites, e.g. Saudi absher.sa
- - International businesses, e.g. a Romanian perfume company
- - Allowlist: 3 gambling sites resolve only from India ✓
- - Paris: 3 sites unreachable only from France ✓ (Government 2, Pornography 1)
- - Confirming these needs more vantage points. Authoritative server georestrictions based on the location of a public resolver may affect DNS studies' measurements
-
-P5: Resolver-enforced blocks (Stages 2–3)
- - 248 (region, resolver, site) flags ✓
-
-[figure: resolver_enforced_blocks.png]
-
-P6: ISPs
- - Vodafone (Hyderabad): 114 ✓, the most; 92 NXDOMAIN, 22 timeout ✓; 61 pornography, plus infra, user-hosted content, social, news, piracy
- - Orange (Paris): 36 ✓; 27 mangled IP (127.0.0.1) ✓, 4 timeout, 4 transport_error, 1 servfail
- - CenturyLink (Ohio): 3 ✓, all timeouts → broken infrastructure, not blocking
- - Pattern: each ISP blocks differently, but Paris and India have a clear pattern (footnote: You can actually hit some DNS resolvers for extended DNS error codes, and – at least Google – Google will respond with the relevant Lumen database takedown request. You can then see what other domains were taken down for that same requests)
-
-P7: Cloudflare and Quad9
- - Cloudflare: 0 flags in every region ✓ (can't resolve the regional sites, which Stage 1 attributes to the sites themselves)
- - Quad9: the same threat-list NXDOMAINs everywhere (13 malicious, 6 porn, …): Ohio 24, Hyderabad 28, Paris 23 ✓
- - Quad9 in Paris looks like Quad9 everywhere else, even though the French penalty ruling and Quad9's planned withdrawal came during or just before our window [cloudflarequad9france]
-  - India only: 4 internet-infrastructure sites return SERVFAIL only from Hyderabad ✓. The different error type points to infrastructure trouble – not intentional manipulation – but the result is the same: Quad9 users in India have access to fewer sites than Quad9 users in France.
- 
-
-P8: Google
- - REFUSED that varies by region: Paris 15 flags ✓ = 14 REFUSED (5 pornography, 4 news, 3 government [Russian: iz.ru, rg.ru, ria.ru], 2 streaming) + 1 SERVFAIL (gst.gov.in, an Indian government site; not a legal block); Hyderabad 3 REFUSED (2 gambling, 1 financial) ✓; Ohio none
- - Confirmed, not just "consistent with": Google labels every Paris refusal as a French legal order
-   - Re-queried manually from Paris box on 2026-12-05 (after collection), `dig +noall +comments` for lumen records
-   - All 14 flagged REFUSED domains return Extended DNS Error 16 (Censored) [rfc8914]: "subject to a judicial injunction or other governmental blocking order for FR", each with a Lumen notice [lumen]
-   - Cloudflare answered every one of them from the same box (NOERROR)
- - Legal pressure varies by region: the 14 domains fall under 6 Lumen notices, grouped by content
-   - Lumen lists each notice as a court order without naming the law, so we report them as French court orders and don't attribute them to a specific law
-
-[table: Google's Paris refusals by Lumen notice]
-
-| Category | Lumen notice | Example sites |
-|---|---|---|
-| Sports streaming | [83330715](https://lumendatabase.org/notices/83330715), [49870129](https://lumendatabase.org/notices/49870129) | `fawanews.sc`, `yallalive.sx` |
-| Russian news | [55617888](https://lumendatabase.org/notices/55617888), [80479058](https://lumendatabase.org/notices/80479058) | `1tv.ru`, `ntv.ru`, `smotrim.ru`, `iz.ru`, `lenta.ru`, `rg.ru`, `ria.ru` |
-| Pornography | [92306685](https://lumendatabase.org/notices/92306685), [81324536](https://lumendatabase.org/notices/81324536) | `fapello.com`, `hanime.tv`, `hqporner.com`, `ok.xxx`, `xgroovy.com` |
- - Hyderabad: 3 REFUSED (1x-bet.mobi, stake.com, polymarket.com) all resolve from Paris
- - Possible Mechanism: anycast lets each location give different answers; datacenter/PoP map
-
-[figure: google-datacenter-locations.png; caption cites [googlelocations]]
-
-P9: Latency: public resolvers are as fast as, or faster than, the local ISP
- - Do53 only (the ISPs have no DoH, so every resolver is on the same transport); ~1.9M Do53 responses per (region, resolver) ✓. Median / p90 in ms ✓:
-   - Ohio: Quad9 29.0/184.8, Cloudflare 38.5/320.8, CenturyLink 44.5/194.8, Google 56.1/199.9
-   - Hyderabad: Google 35.0/405.4, Quad9 86.5/393.3, Cloudflare 99.0/573.6, Vodafone 155.4/519.6
-   - Paris: Quad9 21.4/164.6, Cloudflare 22.7/176.5, Google 29.5/127.3, Orange 68.2/188.3
- - In Hyderabad and Paris, all three public resolvers beat the local ISP at the median; in Ohio they're comparable (29–56 ms vs. CenturyLink's 44.5 ms)
- - The public resolvers' medians are within ~2× of each other in Ohio and Paris and ~3× in Hyderabad (35 vs. 99 ms)
-
-[figure: latency_cdf.png]
-
-P10: Implications for researchers and policymakers
- - Undercuts using 8.8.8.8 (or Google DoH) as the uncensored control: OONI [ooni], ICLab [iclab], Singh et al. [singh2020india]. Google's Paris answers carry French legal orders
- - Run Iris-like tooling from many regions: one vantage point sees one anycast instance's policy
- - Ask for EDE: Extended DNS Errors [rfc8914] separate a legal block (EDE 16 + Lumen notice) from a broken nameserver, and gave us ground truth for every Google refusal in Paris. Measurement tools should record them (our collector didn't)
- - Policymakers and courts: the same French orders show up at Google but not at Cloudflare from the same box, so how an order is carried out depends on the resolver, and EDE + Lumen make that visible
-
-P11: Implications for users: query the public resolvers together
- - The "reliable backup" can fail too: a user found their ISP hijacking DNS, posted during our collection window [hegdedns, lobstersdns]
- - The 3 public resolvers together resolved every site the local ISP blocked: an ISP-flagged site was only scored in timeslots where ≥2 of the region's 4 resolvers answered (Stage 2, `MIN_RESOLVERS_ANSWERING` in analyze.py), so whenever the ISP failed, ≥2 public resolvers answered
-   - "Blocked" = the ISP's Stage 3 flags (Vodafone 114, Orange 36, CenturyLink 3 ✓, §4 P6); CenturyLink's 3 are timeouts (broken infrastructure), so say "blocked or failed" if they're included
- - Public resolvers fail on different sites: no (region, site) was flagged by more than one public resolver ✓ (analyze.py, `find_shared_public_flags`)
- - Why several, not just one: any one resolver can be ordered to block next (the Belgian order names Cloudflare), and each carries its own blocks (Google: French legal orders; Quad9: threat list)
- - Cost: a client sends the queries in parallel and likely exits on the first usable IP, so it pays close to the fastest resolver that answers (§4 P9); refusals come back fast, so a blocking resolver adds little delay. Hounsel et al. found DoH/DoT can give *faster* page loads than Do53 [hounsel2020doh] → parallel encrypted queries could even be a speedup
- - Waiting for more than one answer adds robustness: the client can compare resolvers' answers and catch one that returns a wrong IP (which we don't measure), at the cost of waiting for the slower ones
- - Caveats: parallel queries send every lookup to three companies (privacy), bypass filtering some users chose on purpose (Quad9's threat list), and a "first answer wins" client trusts the least honest resolver
+P7: Latency and site categories
+ - Latency: every Do53 response (rounded up to 0.1 ms); DoH excluded because the ISPs only offer Do53
+ - We hand-coded the 198 flagged or regional domains from the domain name, else Google search snippets, without visiting the sites (→ §5.1 E5, §5.2 L5)
+   (site_types.csv has 201 rows: these 198 + the 3 excluded sites, kept with their Misconfigured label)
 
 ---
 
-# Section 5: Ethics
-E-intro: We adopted Iris's framework [Pearce17]
-E1: Datacenter vantage points, not volunteers (removes risk to users in censored regions)
-E2: Public infrastructure resolvers only, never open resolvers (home routers)
-E3: Leaky bucket (smooth, not bursty): 100 QPS vs. published guidance (Google 1,500 [googlednsisp], Quad9 500 [quad9forwarder], Cloudflare none [cloudflareratelimit]); 10 QPS for ISPs; ~2 QPS average per transport
-E4: ISP IPs from public documentation, forums, hostnames; justice principle: the resolvers we query are the ones these blocking orders target, and our results can inform that policy
- - Never contacted the sites; categories coded without visiting them
+# 4 Results
+P0 (2–3 sentences, replaces old Results P1/P2): We compare resolvers within each region and across regions, using the stages in §3.6. Despite measuring only blatant failures (→ §3.1), we find deliberate blocking at ISPs and at public resolvers, and regional differences at both.
 
-# Section 6: Limitations
-L1: Only blatant failures, so the counts are a lower bound; treat the study as a proof of concept
-L2: AWS ≠ residential users; ISP resolvers queried from outside their networks (relevant to the Vodafone contrast); future: local hosts with stub ASes
-L3: 20k Tranco domains; 2025 censorship-vendor leak shows Tranco / Citizen Lab lists miss most censored domains [feamsterfiltered, p. 199] → undercount; rerunning with another domain list is just a command-line flag
-L4 (maybe): 3 vantage points, 12 days, one ISP per country
-L5: IPv4, when IPv6 recently reached 50% of traffic in some domains (src: Borja Sotomayor's networking course)
-L6: Site categories are hand-coded (site_types.csv, 210 domains): from the domain name alone when it was clear, otherwise from Google search snippets; we didn't visit the sites (many are pornographic or flagged as unsafe). Domain names can mislead, so labels can be misannotated; we report categories, not individual sites, and treat per-category counts as approximate
-L7: The pipeline can't see a block when at most one of the region's four resolvers answers: Stage 2 needs ≥2 answering, and with none answering Stage 1 calls the site regional. So two public resolvers sharing a block is only detectable if the third public resolver and the ISP both answer; e.g. Google + Quad9 + Orange all blocking a site in Paris would be invisible. So the §4 P11 claim covers the ISP blocks we identified, not blocks shared by most of a region's resolvers
+## 4.1 Sites that block regions themselves (Stage 1)
+P1: Separate the site's own geo-blocking first
+ - Resolvers depend on authoritative nameservers (Fig. 1, resolver_flow.png), so a site can refuse a whole region and look like a resolver failure
+ - 25 regional sites (Fig. 2). Their failures point upstream: 18 mostly SERVFAIL, 4 NODATA, 3 mangled IP; none mostly NXDOMAIN or REFUSED, the codes resolvers use when they block (§4.2–4.4)
+
+P2: What they are
+ - Hyderabad: 19 sites unreachable only from India (Government 8, Intl. business 6, Education 2, Gambling 1, Infra 1, Social 1), incl. Pakistani government sites (punjab.gov.pk, punjabpolice.gov.pk) that resolve from Ohio and Paris, and other foreign government sites such as Saudi Arabia's absher.sa; also international businesses (a Romanian perfume company)
+ - Not all are blocklists: 3 gambling sites resolve only from India (an allowlist)
+ - Paris: 2 sites unreachable only from France (1 government, 1 pornography)
+ - One more: patria.org.ve (Venezuelan government) resolves only from Ohio (blocked from Hyderabad and Paris); 19 + 2 + 3 + 1 = 25
+ - Implication (one sentence): an authoritative server that restricts by the public resolver's location can masquerade as resolver censorship; confirming these needs more locations
+
+[Fig. 1: resolver_flow.png — single column, small; candidate cut]
+[Fig. 2: regional_blocked.png — single column]
+
+## 4.2 ISP blocks (Stages 2–3)
+P3: Overview of flags + ISPs
+ - 241 (region, resolver, site) flags (Fig. 3, resolver_enforced_blocks.png; categories with <5 flags grouped as Other)
+ - Each ISP blocks in its own way:
+   - Vodafone (Hyderabad): 114 flags, the most; 92 NXDOMAIN, 22 timeouts; 61 pornography, plus internet infrastructure 13, user-hosted content 11, social media 9, news 4, piracy 4
+   - Orange (Paris): 35 flags; 27 mangled IP (127.0.0.1), 4 transport errors, 3 timeouts, 1 SERVFAIL
+   - CenturyLink (Ohio): 2 (1 timeout, 1 SERVFAIL): broken infrastructure, not blocking
+ - Forward pointer: 12 of Orange's flags are the same domains Google refuses in Paris (Table 1, §4.4)
+
+[Fig. 3: resolver_enforced_blocks.png — full width; it is the main figure]
+
+## 4.3 Cloudflare and Quad9
+P4:
+ - Cloudflare: 0 flags in every region (it fails only on the regional sites, which §4.1 attributes to the sites)
+ - Quad9: mostly the same threat-list NXDOMAINs everywhere: Ohio 23, Hyderabad 27, Paris 22 flags; 21 domains are flagged in all three regions, always NXDOMAIN (in Ohio: 13 malicious, 6 pornography)
+ - Exception: 4 sites (incl. rr.com, twc.com) fail only from Hyderabad, with SERVFAIL, not NXDOMAIN: likely infrastructure trouble, not policy; but Quad9 users in India still reach fewer sites
+ - Quad9 in Paris looks like Quad9 everywhere else, even though the French penalty ruling and its planned withdrawal (§1) came during our window
+ - [optional figure: drafting/figures/quad9_consistent_vs_local.png — recommend replacing with the two sentences above]
+
+## 4.4 Google: refusals that depend on location
+P5: The numbers
+ - Paris: 15 flags = 14 REFUSED (5 pornography, 4 news, 3 Russian government, 2 streaming) + 1 SERVFAIL (gst.gov.in, an Indian government site, not a legal block)
+ - Hyderabad: 3 REFUSED (1x-bet.mobi, stake.com, polymarket.com: 2 gambling, 1 financial)
+ - Ohio: none
+ - The Paris and Hyderabad sets are disjoint: no Paris flag is flagged from Hyderabad or Ohio, and vice versa
+ - Cloudflare resolved all 14 Paris refusals from the same host
+
+P6: Confirmed, not just "consistent with"
+ - On Dec 5, 2026 (after collection) we re-queried each Paris refusal from the Paris host with Extended DNS Errors [rfc8914]: all 14 returned EDE 16 (Censored), "subject to a judicial injunction or other governmental blocking order for FR", linking a Lumen notice [lumen]
+ - The 14 fall under six Lumen notices (Table 1). Lumen lists each as a court order without naming the law, so we say "French court orders"
+ - Same orders, three outcomes: Orange sinkholes 12 of the 14 to 127.0.0.1, Google refuses, Cloudflare answers (merges drafting/figures/same_orders_three_outcomes.png into Table 1 instead of a separate figure)
+
+[Table 1: Google's Paris refusals by Lumen notice, with an Orange column
+ | Category | Lumen notices | Domains | Orange |
+ | Sports streaming | 83330715, 49870129 | fawanews.sc, yallalive.sx | answered |
+ | Russian news & government | 55617888, 80479058 | 1tv.ru, ntv.ru, smotrim.ru, iz.ru, lenta.ru, rg.ru, ria.ru | 127.0.0.1 (all 7) |
+ | Pornography | 92306685, 81324536 | fapello.com, hanime.tv, hqporner.com, ok.xxx, xgroovy.com | 127.0.0.1 (all 5) |
+ Cloudflare answered all 14.]
+
+P7: Likely mechanism (short; theory → §2.2 P3)
+ - Anycast makes per-location policy cheap: each instance can carry its own blocklist. Google does not publish where 8.8.8.8 is served from, but likely from at least its cloud regions [googlelocations]
+ - [figure: google-datacenter-locations.png — recommend cut; the citation carries the point]
+
+## 4.5 Latency
+P8: Public resolvers are as fast as, or faster than, the local ISP (Table 2; CDFs in Fig. B1)
+ - Hyderabad and Paris: all three public resolvers beat the ISP at the median; Ohio comparable (29–56 ms vs CenturyLink 44.5 ms)
+ - Do53 only (the ISPs have no DoH); prior work found DoH/DoT can even give faster page loads than Do53 [hounsel2020doh]
+
+[Table 2: Do53 latency, median / p90 ms, ~1.9M responses per (region, resolver)
+  Ohio: Cloudflare 38.5/320.8, Google 56.1/199.9, Quad9 29.0/184.8, CenturyLink 44.5/194.8
+  Hyderabad: Cloudflare 99.0/573.6, Google 35.0/405.4, Quad9 86.5/393.3, Vodafone 155.4/519.6
+  Paris: Cloudflare 22.7/176.5, Google 29.5/127.3, Quad9 21.4/164.6, Orange 68.2/188.3]
+
+## 4.6 Implications for researchers and policymakers
+P1:
+ - A public resolver is not a location-independent baseline: Google's Paris answers carry French court orders (§4.4). This affects work that used 8.8.8.8 as a control (OONI's original test, Singh et al. [ooni-ts002, singh2020india]) or a single control location (ICLab [iclab]) (→ §2.1)
+ - One collection location sees one anycast instance's policy (→ §2.2); deploy Iris-style tooling from many locations
+ - Record Extended DNS Errors: they separate a legal block (EDE 16 + Lumen notice) from a broken nameserver, and gave us ground truth for every Google Paris refusal; our collector didn't record them
+ - Policymakers and courts: the same French orders appear at Google and Orange but not Cloudflare, from the same host, in three different forms (Table 1). How an order is carried out depends on the resolver, and EDE + Lumen make that visible
+
+## 4.7 Implications for users
+P2: Query several public resolvers
+ - Even the "reliable backup" can be tampered with: a user found their ISP hijacking DNS during our collection window [hegdedns, lobstersdns]
+ - Public resolvers fail on different sites: no (region, site) was flagged by more than one public resolver (find_shared_public_flags), and for every site an ISP blocked, at least two public resolvers answered in the timeslots we scored
+ - Caveat in one clause, full argument → §5.2 L6: the pipeline cannot see a block shared by most of a region's resolvers
+ - Why several and not just one: any resolver can be ordered to block next (the Belgian order names Cloudflare, §1), and each carries its own blocks (Google's French orders, Quad9's threat list)
+
+P3: Cost and trade-offs
+ - Parallel queries, stop at the first usable address: the client waits about as long as the fastest resolver that answers (Table 2); refusals return quickly, so a blocking resolver adds little delay
+ - Waiting for several answers lets a client compare them and catch a wrong address (which we don't measure), at the cost of waiting for the slowest resolver (still not sequential)
+ - Trade-offs: every lookup goes to three companies (privacy); it bypasses filtering some users chose (Quad9's threat list); "first answer wins" trusts the least honest resolver
+ - A stronger client would add Iris's checks (→ §3.1): parallel DNS plus HTTP/TLS checks on each answer
+
+P4: Closing (2–3 sentences, ends Results; no Conclusion section)
+ - Where a user asks from changes what a public resolver answers: Google's French court orders are visible only from Paris
+ - So measurement needs multiple collection locations and should record EDEs; for users, querying Cloudflare, Google, and Quad9 together reached every site the local ISP blocked, at about one ISP lookup's latency
 
 ---
 
-# Section 7: Conclusion (short)
+# 5 Ethics and Limitations
+## 5.1 Ethics
+P0: We built Iris's ethical considerations [Pearce17] into the design
+ - E1 Collection locations: datacenter hosts, not volunteers, so no person in a censored region sends queries for blocked domains (bias trade-off → §5.2 L2)
+ - E2 Resolvers: only large public and ISP infrastructure resolvers, never open resolvers (often misconfigured home routers whose owners could appear to request restricted content)
+ - E3 Load: leaky bucket at 100 qps per public-resolver transport, vs. published guidance (Google 1,500 [googlednsisp], Quad9 500 [quad9forwarder], Cloudflare none [cloudflareratelimit]); 10 qps for ISPs, whose infrastructure we expect is less robust. Authoritative servers: top-1M sites, each receiving at most 21 queries per timeslot (one per stream) even with no caching
+ - E4 ISP resolver addresses come from public documentation, forums, specs, or explicit hostnames, so they are publicly known, though perhaps not intended for non-customers. Justice principle: "the beneficiaries of an experiment should be the same population that bears the risk" [Pearce17]; these resolvers are the ones the blocking orders target, and our results can inform that policy
+ - E5 We never contacted the measured sites, and coded categories without visiting them (protects researchers; costs some label accuracy, → §5.2 L5)
 
-# Appendix A: Threshold sensitivity
-[figure: sensitivity_stage1.png, sensitivity_stage3.png]
+## 5.2 Limitations
+ - L1 Lower bound: only blatant failures (→ §3.1); a blockpage hosted on an ISP's own network passes our check. Treat counts as a lower bound and the study as a proof of concept
+ - L2 Representativeness: AWS hosts are not residential customers; ISP resolvers are queried from outside their networks. A larger study could use local hosting providers in stub ASes that transit through local ISPs. Also only 3 locations, 12 days, one ISP per country
+ - L3 Domain list: 20,000 Tranco domains; a 2025 censorship-vendor leak showed Tranco and Citizen Lab lists miss most censored domains [feamsterfiltered, p. 199], so we likely undercount. The domain list is a command-line input, so the study can be rerun with a better list
+ - L4 IPv4 only (A records), though IPv6 carries a significant share of traffic
+ - L5 Hand-coded categories (198 domains, → §3.6 P7): labels can be wrong, so we report categories rather than sites and treat per-category counts as approximate
+ - L6 Shared blocks: with ≤1 of a region's 4 resolvers answering, Stage 2 drops the timeslot and Stage 1 may call the site regional, so a block shared by most of a region's resolvers is invisible. We argue the regional sites are genuinely regional because their failures are upstream errors (SERVFAIL/NODATA), unlike the NXDOMAIN/REFUSED/sinkhole each resolver uses when it does block (§4.1); further research could confirm
 
-# Section: Team roles
+---
 
-# Appendix: Reflection & AI usage (rubric item, 10 pts)
- - (a) didn't work: original H1–H3 (IP stability) weren't as interesting as the regional blocks after digging into the Europe situation; timing-script error → fixed latency numbers; Hyderabad OOM when spawning many worker pool
- - (b) surprise: Google's per-region REFUSED; India-only gambling allowlist; Pakistan's government websites blocking requests from India but not the US or France.
- - (c) claims checked against data / a running system:
-   - Google's Paris refusals: Stage 3 flagged them (`find_consistent_failures`, analyze.py:311-328 → consistent_failures.csv); the AI first framed them as "consistent with" French blocking orders, so we re-queried each from the Paris box (`dig +noall +comments`) and all 14 returned EDE 16 citing a French court order and a Lumen notice
-   - "No two public resolvers share a failure": the AI suggested it from a one-off check in chat; we didn't use it until analyze.py computed it (`find_shared_public_flags`, analyze.py:331-337, logged in main): 0 (region, site) pairs
- - AI-usage appendix: prompts + how we checked the output
+# Appendix
+A. Threshold sensitivity: Fig. A1 sensitivity_stage1.png only (regional sites at each "blocked" threshold, by dominant failure). Stage 3 histogram dropped; its numbers are in §3.6
+B. Latency distributions: Fig. B1 latency_cdf.png
+C. Team roles: TODO
+D. Reflection
+ - Didn't work: original IP-stability hypotheses (H1–H3) were less interesting than the regional blocks we found after the European court cases, so we pivoted to failures; a timing bug in the collector produced wrong latencies (fixed); in Hyderabad a large worker pool ran the instance out of memory
+ - Surprised: Google refused different domains in different regions; three gambling sites resolved only from India; Pakistani government sites blocked India but not the US or France
+ - Claims checked: (1) Google's Paris refusals (find_consistent_failures) were first framed as only "consistent with" French orders; re-queried with dig from Paris, all 14 returned EDE 16 + a Lumen notice. (2) The AI suggested no two public resolvers share a failure from a one-off chat check; used only once analyze.py computed it (find_shared_public_flags): 0 pairs. (3) Optionally one from drafting/claims_checked.md (e.g. Jin et al. asserting rather than showing, or OONI's obsolete Google control)
+E. AI usage
+ - Claude Code (Anthropic) for collection code, analysis, and drafting
+ - Collection: from our spec, AI drafted the collector, EC2 setup, rate-test script, and data explorer; we reviewed and caught issues (a scheduling comparison, per-domain HTTPS handshakes); we ran every collection command on EC2 ourselves after manual verification
+ - Analysis: AI implemented aggregate.py, analyze.py, graph.py from stage definitions and thresholds we chose, plus the sensitivity sweeps; reviewed line by line; we hand-coded all site categories
+ - Writing: AI turned our outline into a LaTeX draft and handled citations/layout; we revised every section; every number comes from analyze.py or graph.py, except the post-collection EDE re-query; claims checked only in chat were dropped until code computed them
+
+---
+
+# Space: if we run over 6 pages (in order of least loss)
+1. Cut Fig. 1 (resolver_flow) → one sentence in §4.1 P1
+2. Cut google-datacenter-locations figure (already proposed) and pipeline.png (already proposed)
+3. Drop the ICLab 83.8% sentence and the Cloud Looking Glass example from §2
+4. Fold Table 2 into two sentences (keep medians only) since Fig. B1 has the distributions
+5. Use run-in paragraph headings instead of subsection headings in §5 (saves heading space only)
