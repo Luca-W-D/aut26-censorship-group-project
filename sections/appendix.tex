@@ -17,3 +17,12 @@
   distributions behind the medians in \S\ref{sec:users}.}
   \label{fig:latency}
 \end{figure}
+
+\section{Blocks shared by a region's resolvers}\label{app:shared}
+
+When at most one of a region's four resolvers answers, Stage~2 drops the
+timeslot and Stage~1 may call the site regional, so a block shared by most of a
+region's resolvers is invisible. We argue that the regional sites are genuinely
+regional because their failures are upstream errors (SERVFAIL, NODATA), unlike
+the NXDOMAIN, REFUSED, or sinkhole each resolver uses when it does block
+(\S\ref{sec:regional}); further research could confirm this.

@@ -59,8 +59,8 @@ FAILURE_COLOR = {
     "other_rcode": "#2d970a",
 }
 FAILURE_LABEL = {
-    "nxdomain": "Domain doesn't exist (NXDOMAIN)", "refused": "Refused", "invalid_ip": "Mangled IP", "nodata": "A Record does not exist (NODATA)",
-    "servfail": "Authoritative NS failure (SERVFAIL)", "timeout": "Timeout", "transport_error": "Transport Error",
+    "nxdomain": "NXDOMAIN", "refused": "Refused", "invalid_ip": "Mangled IP", "nodata": "A Record does not exist (NODATA)",
+    "servfail": "SERVFAIL", "timeout": "Timeout", "transport_error": "Transport Error",
     "other_rcode": "Other",
 }
 INK, INK2, GRID = "#0b0b0b", "#52514e", "#e4e3df"
@@ -187,7 +187,7 @@ def resolver_enforced_blocks(flagged: list[dict], types: dict[str, str]) -> None
         types_in_region[region] = [t for t in type_list if t in present]
     row_heights = [len(types_in_region[region]) for region in regions]
     fig_height = 1.6 + 0.13 * sum(row_heights)
-    fig, axes = plt.subplots(len(regions), len(columns), figsize=(7.0, fig_height), sharex=True, sharey="row",
+    fig, axes = plt.subplots(len(regions), len(columns), figsize=(6.2, fig_height), sharex=True, sharey="row",
                              squeeze=False, gridspec_kw={"height_ratios": row_heights})
     for i, region in enumerate(regions):
         for j, column in enumerate(columns):
@@ -213,9 +213,11 @@ def resolver_enforced_blocks(flagged: list[dict], types: dict[str, str]) -> None
     fig.supxlabel("Number of flags (flagged sites)", fontsize=8, color=INK)
     fig.supylabel("Site category", fontsize=8, color=INK)
     fig.tight_layout(h_pad=1.0, w_pad=1.0)
-    fig.legend(handles=handles, title="Dominant Failure", loc="upper center", ncol=3,
+    # one-column legend just right of the middle row's last panel; the saved image grows to fit it
+    middle_right = axes[len(regions) // 2][-1]
+    fig.legend(handles=handles, title="Dominant Failure", loc="center left", ncol=1,
                frameon=False, fontsize=7, title_fontproperties={"size": 7, "weight": "medium"},
-               bbox_to_anchor=(0.5, -0.02))
+               bbox_to_anchor=(1.02, 0.5), bbox_transform=middle_right.transAxes)
     save(fig, "resolver_enforced_blocks.png")
 
 

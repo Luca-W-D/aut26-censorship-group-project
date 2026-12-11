@@ -12,13 +12,10 @@ DNSSEC-secured~\cite{cloudflare-radar-dns-query-volume-for-com-domains}, and a
 resolver can still decline to respond. Most users therefore depend entirely on
 their ISP's resolver or a large public one.
 
-Resolvers also get answers wrong on purpose: in India, ACT, Airtel, BSNL, and
-MTNL block via DNS~\cite[\S5.1, Table~2]{singh2020india}. When the block lives in the ISP's resolver, users route
-around it by switching to a public one: in Turkey in 2014, the addresses of
-Google's and OpenDNS's resolvers were graffitied across the
-country~\cite[p.~38]{feamsterfiltered}. Public resolvers became the trusted
-alternative to the ISP, and users still swap their ISP's resolver for a public
-one~\cite{lobstersdns}.
+When Turkish ISPs blocked sites through their resolvers in 2014, users switched
+to Google's and OpenDNS's public resolvers, whose addresses were graffitied
+across the country~\cite[p.~38]{feamsterfiltered}; technical users still make
+the same switch today~\cite{lobstersdns}.
 
 This source of truth is now under pressure. European rights holders and courts
 demand that public resolvers block sports-streaming sites, in France on behalf
@@ -32,25 +29,25 @@ depending on where a query comes from, switching to it no longer escapes local
 blocking: the workaround inherits the blocking of the user's country. And
 methodologies that assume a public resolver is uncensored, an assumption that
 no longer holds everywhere, may understate censorship (\S\ref{sec:related}).
+Our results show what each party can do (\S\ref{sec:researchers}--\ref{sec:users}):
+researchers can collect from many locations and record Extended DNS Errors,
+policymakers and courts can see how each resolver carries out the same order,
+and users can query several public resolvers in parallel.
 
 We ask: \emph{how does an international user's DNS experience vary with their
 location and choice of resolver?} We query multiple resolvers from multiple
 collection locations (prior work does one or the other, \S\ref{sec:related}),
-without assuming any resolver is correct. We contribute:
+without assuming any resolver is correct. We release a 12-day, 39.76M-query
+dataset from three countries with our collection and analysis code
+(\S\ref{sec:collector}). Our findings:
 \begin{itemize}
-  \item A 12-day, 39.76M-query dataset from three countries, released with
-    our analysis code.
-  \item Evidence that a public resolver's answers depend on the collection
-    location: Google refused 14 domains only from Paris, each citing a French
-    legal blocking order (\S\ref{sec:google}).
-  \item A per-resolver picture of how blocking is carried out: NXDOMAIN,
-    invalid addresses, and REFUSED (\S\ref{sec:isp}--\ref{sec:google}).
-  \item For users: no ISP-blocked site was blocked by more than one public
-    resolver, and parallel queries cost about one ISP lookup
+  \item A public resolver's answers depend on the collection location: Google
+    refused 14 domains only from Paris, each citing a French legal blocking
+    order (\S\ref{sec:google}).
+  \item Each resolver blocks in its own way: NXDOMAIN at Vodafone and Quad9,
+    a \texttt{127.0.0.1} sinkhole at Orange, and REFUSED at Google
+    (\S\ref{sec:isp}--\ref{sec:google}).
+  \item No ISP-blocked site was blocked by more than one public resolver, and
+    querying all three in parallel costs about one ISP lookup
     (\S\ref{sec:users}).
 \end{itemize}
-These results also show who can act, as we discuss in
-\S\ref{sec:researchers}--\ref{sec:users}: researchers can collect from many
-locations and record Extended DNS Errors, policymakers and courts can see how
-each resolver carries out the same order, and users can query several public
-resolvers in parallel.

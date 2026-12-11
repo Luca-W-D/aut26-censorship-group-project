@@ -4,7 +4,7 @@
 
 Iris introduced an ethics framework for DNS censorship
 measurement~\cite[\S3.2]{Pearce17}, and we followed its considerations:
-\begin{enumerate}
+\begin{enumerate}[label=E\arabic*.]
   \item We collect from datacenter hosts rather than volunteers, so no person
     in a censored region sends queries for blocked domains, at a cost to
     representativeness (L2).
@@ -25,7 +25,7 @@ measurement~\cite[\S3.2]{Pearce17}, and we followed its considerations:
     benefit from it: these are the resolvers blocking orders target, and our
     results can inform that policy.
   \item We never contacted the measured sites and coded their categories
-    without visiting them, at some cost to label accuracy (L5).
+    without visiting them, at some cost to label accuracy.
 \end{enumerate}
 
 \subsection{Limitations}\label{sec:limitations}
@@ -35,23 +35,9 @@ measurement~\cite[\S3.2]{Pearce17}, and we followed its considerations:
     hosted on an ISP's own network passes our check. Our counts are a lower
     bound, and the study a proof of concept.
   \item AWS hosts are not residential customers, and we query ISP resolvers
-    from outside their networks. A larger study could use local hosting
-    providers in stub ASes that transit through local ISPs.
+    from outside their networks. A follow-up study can use more representative
+    collection locations and resolvers.
   \item We use 20,000 Tranco domains, and a 2025 censorship-vendor leak showed
     that Tranco and Citizen Lab lists miss most censored
-    domains~\cite[p.~199]{feamsterfiltered}, so we likely undercount. The
-    domain list is a command-line input, so the study can be rerun with a
-    better list.
-  \item We query A records only, though IPv6 carries a significant share of
-    traffic.
-  \item Our hand-coded labels for the 198 domains (\S\ref{sec:stages}) can be
-    wrong, so we report categories rather than individual sites and treat
-    per-category counts as approximate.
-  \item When at most one of a region's four resolvers answers, Stage~2 drops
-    the timeslot and Stage~1 may call the site regional, so a block shared by
-    most of a region's resolvers is invisible. We argue that the regional
-    sites are genuinely regional because their failures are upstream errors
-    (SERVFAIL, NODATA), unlike the NXDOMAIN, REFUSED, or sinkhole each resolver
-    uses when it does block (\S\ref{sec:regional}); further research could
-    confirm this.
+    domains~\cite[p.~199]{feamsterfiltered}, so we likely undercount.
 \end{enumerate}

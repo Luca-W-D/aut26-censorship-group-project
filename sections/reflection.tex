@@ -1,39 +1,38 @@
 \section{Reflection}\label{sec:reflection}
 
-\paragraph{What changed, and what did not work.} Our proposal asked whether DNS
-answers are stable enough across providers and time for client-side comparison
-to flag manipulation; after new blocking orders against public resolvers in
-Europe during our collection period, and on advice from our TA and professor
-after reviewing related work, we reframed the analysis around how location and
-resolver choice change what a user can reach. The methodology and collection
-did not change. In Hyderabad, spawning a large worker pool ran the instance out
-of memory, and four runs across our locations failed to start
-(\S\ref{sec:schedule}).
+\paragraph{What changed, and what did not work.} We originally designed our
+methodology to measure how reliable DNS answers are over time and across
+resolvers. Our TA and professor pointed out that the same dataset could speak
+to current events, the blocking orders against public resolvers in Europe, and
+our related-work review then showed a gap in how prior work measured public
+resolvers (\S\ref{sec:rel-fit}). We reframed our analysis around that gap over
+the quarter; the data and methodology did not change. The one change to
+collection was a fix to our collector, which ran out of memory when spawning
+many worker threads (\S\ref{sec:schedule}).
 
 \paragraph{What surprised us.} Google refused different domains in different
 regions; three gambling sites resolved only from India; and Pakistani
 government sites blocked queries from India but not from the United States or
 France.
 
-\paragraph{Claims we checked.} (1) Google's Paris refusals (flagged by
-\texttt{find\_consistent\_failures} in \texttt{analyze.py}) were first framed as
-only ``consistent with'' French orders; re-queried with \texttt{dig} from Paris,
-all 14 returned EDE 16 and a Lumen notice. (2) Our AI assistant suggested, from
-a one-off check in chat, that no two public resolvers share a failure; we used
-the claim only once \texttt{analyze.py} computed it
-(\texttt{find\_shared\_public\_flags}), which found 0 such (region, site)
-pairs. (3) An early draft of ours credited Jin et al.\ with \emph{finding} no
-manipulation by Cloudflare, Google, or Quad9; reading the paper, we found it
-asserts this without reporting a method or data~\cite[\S4.3.1]{jin2021}, and
-rewrote the sentence (\S\ref{sec:rel-many}). (4) We had Claude add
-section-level pinpoints to our citations, then pulled each paper and re-read
-those sections to validate what we wrote.
+\paragraph{Auditing AI output at scale.} Over the quarter, claims about our
+sources were written by Riya, Luke, Luca, and automated tools. To audit them
+all, we made every citation section-level rather than paper-level: we had
+Claude return to each source and add a pinpoint (e.g.,
+\cite[\S4.3]{Pearce17}), so we could quickly load the source, find the cited
+text ourselves, and verify the claim (prompts in \S\ref{sec:ai}). This caught,
+for example, a sentence crediting Jin et al.\ with \emph{finding} no
+manipulation by Cloudflare, Google, or Quad9; the paper asserts this without
+reporting a method or data~\cite[\S4.3.1]{jin2021}, so we rewrote it
+(\S\ref{sec:rel-many}). We audited claims about our own data against code or a
+re-query: Google's 14 Paris refusals all returned EDE 16 and a Lumen notice
+when re-queried with \texttt{dig}, and a chat claim that no two public
+resolvers share a failure was used only once \texttt{analyze.py} confirmed it
+(\texttt{find\_shared\_public\_flags}: 0 such pairs).
 
 \section{AI usage}\label{sec:ai}
 
-We had Claude Code pull the prompts we used during this project, and it wrote
-this section. We used Claude Code (Anthropic) for collection code, analysis,
-and drafting.
+We used Claude Code (Anthropic) for collection code, analysis, and drafting.
 
 \paragraph{Collection.} From our specification, the AI drafted the collector,
 the EC2 setup script, the rate-test script, and the data explorer. We reviewed
@@ -56,15 +55,10 @@ dropped until code computed them (\S\ref{sec:reflection}).
 \paragraph{Prompts.} A representative prompt from checking our related work
 (Luke), quoted with typos fixed: ``Other studies measured public resolvers from
 multiple locations (ICLab, Anderson, Jin). Do these methodologies overlap with
-ours in such a way that we shouldn't claim our approach is novel?'' Claude's
-first answer understated the overlap: it missed that Jin et al.\ compare
-thousands of encrypted resolvers' policies by provider, and that ICLab reports
-censorship by public resolvers. After we pushed back, it read each paper in
-full and concluded that our methods are not new: ICLab pairs a public resolver
-with many locations over 20 months, and Jin et al.\ query Cloudflare, Google,
-and Quad9 from five countries. We therefore claim our question and finding
-(location-dependent refusals by Google, confirmed by EDE 16), not a new method
-(\S\ref{sec:rel-many}, \S\ref{sec:rel-fit}).
+ours in such a way that we shouldn't claim our approach is novel?'' Claude
+first understated the overlap; after we pushed back and it read each paper, it
+agreed our method is not new, so we claim our finding rather than our method
+(\S\ref{sec:rel-fit}).
 
 Our long-form drafting prompts are in the
 repository~\cite{parallax-code}: \texttt{drafting/brainstorm.md},

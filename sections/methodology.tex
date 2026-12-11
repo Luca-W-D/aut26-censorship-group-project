@@ -32,11 +32,9 @@ in Ohio (\texttt{205.171.3.65}), Vodafone Vi in Hyderabad
 addresses taken from public documentation (\S\ref{sec:ethics}). This gives 12
 (location, resolver) pairs and 21 (location, resolver, transport) streams.
 
-We query public resolvers over both transports so that an on-path interferer
-on one cannot masquerade as the resolver: a resolver \emph{answers} a domain in
-a timeslot if either transport returned a usable address. Per-transport records
-are kept in the released dataset; beyond latency (\S\ref{sec:users}), we do
-not analyze transports separately.
+We query public resolvers over both traditional and encrypted DNS to make
+their responses resilient to on-path interference: a resolver \emph{answers} a
+domain in a timeslot if either transport returned a usable address.
 
 \subsection{Domains and schedule}\label{sec:schedule}
 

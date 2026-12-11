@@ -15,25 +15,19 @@ resolvers, and regional differences at both.
   \label{fig:regional}
 \end{figure}
 
-Recursive resolvers depend on the site's authoritative nameservers, so a site
-can refuse an entire region and look like a resolver failure. Stage~1 finds 25 regional sites (Fig.~\ref{fig:regional}).
-Their failures point upstream: 18 fail mostly with SERVFAIL, 4 with NODATA, and
-3 with a mangled IP, from all resolvers. None shows the error codes resolvers
-use when they block (\S\ref{sec:isp}--\ref{sec:google}).
-
-Hyderabad sees the most: 19 sites are unreachable only from India (8
-government, 6 international business, 2 education, and one each of gambling,
-internet infrastructure, and social media). They include Pakistani government
-sites (\texttt{punjab.gov.pk}, \texttt{punjabpolice.gov.pk}) that resolve from
-Ohio and Paris, other foreign government sites such as Saudi Arabia's
-\texttt{absher.sa}, and international businesses such as a Romanian perfume
-company. Not all are blocklists: 3 gambling sites resolve \emph{only} from
-India, as if on an allowlist. Two sites are unreachable only from France (one
-government, one pornography), and the Venezuelan government's
-\texttt{patria.org.ve} resolves only from Ohio. An authoritative server that
-restricts by the public resolver's location can thus masquerade as resolver
-censorship, a case existing research does not appear to consider; confirming
-it needs more internationally distributed collection machines.
+Stage~1 finds 25 regional sites (Fig.~\ref{fig:regional}), 19 of them
+unreachable only from India. These include Pakistani government sites
+(\texttt{punjab.gov.pk}, \texttt{punjabpolice.gov.pk}) that do not resolve from
+India but do from Ohio and Paris, and 3 gambling sites that resolve \emph{only}
+from India. Recursive resolvers depend on the site's authoritative
+nameservers, so a site can refuse an entire region and look like a resolver
+failure. These failures point upstream: 18 sites fail mostly with SERVFAIL, 4
+with NODATA, and 3 with a mangled IP, from all resolvers, and none shows the
+error codes resolvers use when they block (\S\ref{sec:isp}--\ref{sec:google}).
+An authoritative server that restricts by location can thus masquerade as
+resolver censorship, a case existing research does not appear to consider;
+follow-up research with more internationally distributed collection locations
+could confirm it.
 
 \subsection{ISP blocks}\label{sec:isp}
 
@@ -99,7 +93,7 @@ to \texttt{127.0.0.1}, Google refuses them, and Cloudflare answers.
   \centering
   \small
   \setlength{\tabcolsep}{3pt}
-  \begin{tabular}{@{}p{0.16\columnwidth}p{0.17\columnwidth}p{0.44\columnwidth}p{0.14\columnwidth}@{}}
+  \begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.16\columnwidth}>{\raggedright\arraybackslash}p{0.17\columnwidth}>{\raggedright\arraybackslash}p{0.50\columnwidth}c@{}}
     \toprule
     Category & Notices & Domains & Orange \\
     \midrule
@@ -107,23 +101,26 @@ to \texttt{127.0.0.1}, Google refuses them, and Cloudflare answers.
       \href{https://lumendatabase.org/notices/83330715}{83330715},
       \href{https://lumendatabase.org/notices/49870129}{49870129} &
       \texttt{fawanews.sc}, \texttt{yallalive.sx} &
-      answered \\
+      \ding{51} \\
+    \specialrule{0.02em}{2pt}{2pt}
     Russian news \& gov. &
       \href{https://lumendatabase.org/notices/55617888}{55617888},
       \href{https://lumendatabase.org/notices/80479058}{80479058} &
       \texttt{1tv.ru}, \texttt{ntv.ru}, \texttt{smotrim.ru}, \texttt{iz.ru},
       \texttt{lenta.ru}, \texttt{rg.ru}, \texttt{ria.ru} &
-      \texttt{127.0.0.1} (all 7) \\
+      \ding{55} \\
+    \specialrule{0.02em}{2pt}{2pt}
     Porno\-graphy &
       \href{https://lumendatabase.org/notices/92306685}{92306685},
       \href{https://lumendatabase.org/notices/81324536}{81324536} &
       \texttt{fapello.com}, \texttt{hanime.tv}, \texttt{hqporner.com},
       \texttt{ok.xxx}, \texttt{xgroovy.com} &
-      \texttt{127.0.0.1} (all 5) \\
+      \ding{55} \\
     \bottomrule
   \end{tabular}
   \caption{Google's 14 Paris refusals, grouped by the Lumen notices their
-  Extended DNS Errors cite, and Orange's answer for the same domains.
+  Extended DNS Errors cite, and whether Orange answered the same domains
+  (\ding{51}) or sinkholed all of them to \texttt{127.0.0.1} (\ding{55}).
   Cloudflare answered all 14.}
   \label{tab:lumen}
 \end{table}
@@ -153,7 +150,7 @@ French orders appear at Google and Orange but not Cloudflare, from the same
 host, in three different forms (Table~\ref{tab:lumen}): how an order is carried
 out depends on the resolver, and EDE and Lumen make that visible.
 
-\subsection{Implications for users}\label{sec:users}
+\subsection{User Implications}\label{sec:users}
 
 Even the ``reliable backup'' can be subverted in transit: days before our
 collection began, a user reported their ISP intercepting plaintext DNS sent to
@@ -163,7 +160,7 @@ both transports (\S\ref{sec:locations}). Public resolvers also fail on
 different sites: no (region, site) was flagged for more than one public
 resolver, and for every site an ISP blocked, at least two public resolvers
 answered in the timeslots we scored. (Our pipeline cannot see a block shared by
-most of a region's resolvers; \S\ref{sec:limitations}, L6.) Users should query
+most of a region's resolvers; Appendix~\ref{app:shared}.) Users should query
 several public resolvers rather than one, since any resolver can be ordered to
 block next, and each carries its own blocks (Google's French orders, Quad9's
 threat list).
