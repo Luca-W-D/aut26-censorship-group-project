@@ -1,2 +1,59 @@
 \section{Introduction}\label{sec:intro}
 
+Whoever answers a DNS query decides what is reachable. DNS underlies all web
+access and is built into the configuration of operating systems, home
+hardware, and even vehicles, yet it was designed assuming trustworthy parties
+and plaintext UDP. DNS over HTTPS (DoH)~\cite[\S9]{rfc8484} and DNS over TLS
+(DoT)~\cite[\S8]{rfc7858} protect a query in transit, but not its answer: the
+resolver can still return a wrong address. DNSSEC authenticates the answer, but
+deployment is thin. In the week of December 4--11, 2026, at most about 5\% of
+queries to Cloudflare's \texttt{1.1.1.1} for \texttt{.com} domains were
+DNSSEC-secured~\cite{cloudflare-radar-dns-query-volume-for-com-domains}, and a
+resolver can still decline to respond. Most users therefore depend entirely on
+their ISP's resolver or a large public one.
+
+Resolvers get answers wrong, by accident and on purpose. In 2011, hijacked DNS
+servers in Brazil resolved \texttt{santander.com.br} to a phishing
+site~\cite{zscalerbrazil}. Indian ISPs block deliberately, and ACT, Airtel,
+BSNL, and MTNL do so via DNS; Singh et al.\ did not find DNS blocking by
+Vodafone~\cite[\S5.1, Table~2]{singh2020india}, which we now observe
+(\S\ref{sec:isp}). When the block lives in the ISP's resolver, users route
+around it by switching to a public one: in Turkey in 2014, the addresses of
+Google's and OpenDNS's resolvers were graffitied across the
+country~\cite[p.~38]{feamsterfiltered}. Public resolvers became the trusted
+alternative to the ISP, and users still swap their ISP's resolver for a public
+one~\cite{lobstersdns}.
+
+This source of truth is now under pressure. European rights holders and courts
+demand that public resolvers block sports-streaming sites, in France on behalf
+of beIN~\cite{quad9aurevoir}. On October 21, 2026, a French court imposed daily
+penalties on Quad9, which refused to block and is withdrawing from
+France~\cite{quad9aurevoir}. OpenDNS has already left France, Portugal, and
+(temporarily) Belgium, and a Belgian order, under appeal, would penalize
+Cloudflare, Google, and Cisco if they do not block by early January
+2027~\cite{cloudflarequad9france}. If a public resolver blocks differently
+depending on where a query comes from, switching to it no longer escapes local
+blocking: the workaround inherits the blocking of the user's country. And
+methodologies that assume a public resolver is uncensored, an assumption that
+no longer holds everywhere, may understate censorship (\S\ref{sec:related}).
+
+We ask: \emph{how does an international user's DNS experience vary with their
+location and choice of resolver?} We query multiple resolvers from multiple
+collection locations (prior work does one or the other, \S\ref{sec:related}),
+without assuming any resolver is correct. We contribute:
+\begin{itemize}
+  \item A 12-day, 39.76M-query dataset from three countries, released with
+    our analysis code.
+  \item Evidence that a public resolver's answers depend on the collection
+    location: Google refused 14 domains only from Paris, each citing a French
+    legal blocking order (\S\ref{sec:google}).
+  \item A per-resolver picture of how blocking is carried out: NXDOMAIN,
+    invalid addresses, and REFUSED (\S\ref{sec:isp}--\ref{sec:google}).
+  \item For users: no ISP-blocked site was blocked by more than one public
+    resolver, and parallel queries cost about one ISP lookup
+    (\S\ref{sec:latency}, \S\ref{sec:users}).
+\end{itemize}
+Researchers can run Iris-style tooling from many locations and record Extended
+DNS Errors; policymakers and courts gain evidence of how an order is carried
+out, resolver by resolver; and users can query several public resolvers in
+parallel (\S\ref{sec:researchers}--\ref{sec:users}).

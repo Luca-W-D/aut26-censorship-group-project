@@ -1,2 +1,224 @@
 \section{Results}\label{sec:results}
 
+We compare resolvers within each region and across regions, using the stages
+in \S\ref{sec:stages}. Although we measure only blatant failures
+(\S\ref{sec:scope}), we find deliberate blocking at ISPs and at public
+resolvers, and regional differences at both.
+
+\subsection{Sites that block regions themselves}\label{sec:regional}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.65\columnwidth]{resolver_flow.png}
+  \caption{A recursive resolver answers a user's query by asking root, TLD,
+  and the site's authoritative nameservers.}
+  \label{fig:flow}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.9\columnwidth]{regional_blocked.png}
+  \caption{Regional sites (Stage~1) by category, for each region they are
+  unreachable from. A site unreachable from two regions appears in both.}
+  \label{fig:regional}
+\end{figure}
+
+Recursive resolvers depend on the site's authoritative nameservers
+(Fig.~\ref{fig:flow}), so a site can refuse an entire region and look like a
+resolver failure. Stage~1 finds 25 regional sites (Fig.~\ref{fig:regional}).
+Their failures point upstream: 18 fail mostly with SERVFAIL, 4 with NODATA, and
+3 with a mangled IP, from all resolvers. None shows the error codes resolvers
+use when they block (\S\ref{sec:isp}--\ref{sec:google}).
+
+Hyderabad sees the most: 19 sites are unreachable only from India (8
+government, 6 international business, 2 education, and one each of gambling,
+internet infrastructure, and social media). They include Pakistani government
+sites (\texttt{punjab.gov.pk}, \texttt{punjabpolice.gov.pk}) that resolve from
+Ohio and Paris, other foreign government sites such as Saudi Arabia's
+\texttt{absher.sa}, and international businesses such as a Romanian perfume
+company. Not all are blocklists: 3 gambling sites resolve \emph{only} from
+India, as if on an allowlist. Two sites are unreachable only from France (one
+government, one pornography), and the Venezuelan government's
+\texttt{patria.org.ve} resolves only from Ohio. An authoritative server that
+restricts by the public resolver's location can thus masquerade as resolver
+censorship, a case existing research does not appear to consider; confirming
+it needs more internationally distributed collection machines.
+
+\subsection{ISP blocks}\label{sec:isp}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.85\textwidth]{resolver_enforced_blocks.png}
+  \caption{Resolver-enforced blocks (Stage~3): flagged (region, resolver,
+  site) triples by site category, colored by dominant failure. Cloudflare has
+  no flags. Categories with fewer than 5 flags are grouped as Other.}
+  \label{fig:blocks}
+\end{figure*}
+
+Stages~2 and~3 produce 241 flags (Fig.~\ref{fig:blocks}), and each ISP blocks
+in its own way. Vodafone in Hyderabad has the most, 114: 92 NXDOMAIN and 22
+timeouts, covering 61 pornography sites plus internet infrastructure (13),
+user-hosted content (11), social media (9), news (4), and piracy (4). Orange in
+Paris has 35: 27 mangled IPs (\texttt{127.0.0.1}), 4 transport errors, 3
+timeouts, and 1 SERVFAIL. CenturyLink in Ohio has 2 (one timeout, one
+SERVFAIL), which look like broken infrastructure rather than blocking. Twelve
+of Orange's flags are domains Google refuses in Paris (Table~\ref{tab:lumen},
+\S\ref{sec:google}).
+
+\subsection{Cloudflare and Quad9}\label{sec:cfq9}
+
+Cloudflare has no flags in any region: it fails only on the regional sites,
+which \S\ref{sec:regional} attributes to the sites. Quad9 returns mostly the
+same threat-list NXDOMAINs everywhere: 23 flags in Ohio, 27 in Hyderabad, and
+22 in Paris. Twenty-one domains are flagged in all three regions, always with
+NXDOMAIN (in Ohio, 13 malicious and 6 pornography; these are our labels for the
+domains, not Quad9's reasons, since Quad9 says it blocks only security
+threats~\cite{quad9services}). The exception is 4 sites, including
+\texttt{rr.com} and \texttt{twc.com}, that fail only from Hyderabad, with
+SERVFAIL rather than NXDOMAIN. This likely reflects infrastructure trouble
+rather than policy, but Quad9 users in India still reach fewer sites. Quad9 in
+Paris looks like Quad9 everywhere else: during our window it was still serving
+France under the October 21 ruling, which it said it would not obey, ahead of
+its November 24 withdrawal~\cite{quad9aurevoir}.
+
+\subsection{Google: refusals that depend on location}\label{sec:google}
+
+Google has 15 flags in Paris: 14 REFUSED (5 pornography, 4 news, 3 Russian
+government, and 2 streaming) and one SERVFAIL for \texttt{gst.gov.in}, an Indian
+government site, which is not a legal block. In Hyderabad it refused 3
+different domains (\texttt{1x-bet.mobi}, \texttt{stake.com}, and
+\texttt{polymarket.com}: 2 gambling, 1 financial), and in Ohio none. The Paris
+and Hyderabad sets are disjoint: no Paris flag is flagged from Hyderabad or
+Ohio, and vice versa. Cloudflare resolved all 14 Paris refusals from the same
+host.
+
+These refusals are confirmed, not merely consistent with legal orders. On
+December 5, 2026, after collection, we re-queried each Paris refusal from the
+Paris host with Extended DNS Errors (EDE)~\cite{rfc8914} enabled. All 14
+returned EDE code 16, ``Censored''~\cite[\S4.17]{rfc8914}, with Google's
+explanatory text ``subject to a judicial injunction or other governmental
+blocking order for FR'' and a link to a notice in the Lumen
+database~\cite{lumen}. Google's FAQ says it blocks only for security or where
+``legally required to block a specific domain or domains''~\cite{googlednsfaq}.
+The 14 domains fall under six Lumen notices (Table~\ref{tab:lumen}). The same
+orders produce three outcomes from the same host: Orange sinkholes 12 of the 14
+to \texttt{127.0.0.1}, Google refuses them, and Cloudflare answers.
+
+\begin{table}[t]
+  \centering
+  \small
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}p{0.16\columnwidth}p{0.17\columnwidth}p{0.44\columnwidth}p{0.14\columnwidth}@{}}
+    \toprule
+    Category & Notices & Domains & Orange \\
+    \midrule
+    Sports streaming &
+      \href{https://lumendatabase.org/notices/83330715}{83330715},
+      \href{https://lumendatabase.org/notices/49870129}{49870129} &
+      \texttt{fawanews.sc}, \texttt{yallalive.sx} &
+      answered \\
+    Russian news \& gov. &
+      \href{https://lumendatabase.org/notices/55617888}{55617888},
+      \href{https://lumendatabase.org/notices/80479058}{80479058} &
+      \texttt{1tv.ru}, \texttt{ntv.ru}, \texttt{smotrim.ru}, \texttt{iz.ru},
+      \texttt{lenta.ru}, \texttt{rg.ru}, \texttt{ria.ru} &
+      \texttt{127.0.0.1} (all 7) \\
+    Porno\-graphy &
+      \href{https://lumendatabase.org/notices/92306685}{92306685},
+      \href{https://lumendatabase.org/notices/81324536}{81324536} &
+      \texttt{fapello.com}, \texttt{hanime.tv}, \texttt{hqporner.com},
+      \texttt{ok.xxx}, \texttt{xgroovy.com} &
+      \texttt{127.0.0.1} (all 5) \\
+    \bottomrule
+  \end{tabular}
+  \caption{Google's 14 Paris refusals, grouped by the Lumen notices their
+  Extended DNS Errors cite, and Orange's answer for the same domains.
+  Cloudflare answered all 14.}
+  \label{tab:lumen}
+\end{table}
+
+Anycast (\S\ref{sec:rel-one}) makes per-location policy cheap, since each
+instance can carry its own blocklist. Google says \texttt{8.8.8.8} is announced
+from ``nearly all of the Core data centers and Edge Points of Presence'' in its
+network, and its published list of Public DNS locations includes Paris, Mumbai,
+Delhi, and Columbus, Ohio~\cite{googlednsfaq}.
+
+\subsection{Latency}\label{sec:latency}
+
+Public resolvers are as fast as, or faster than, the local ISP
+(Table~\ref{tab:latency}; distributions in Appendix~\ref{app:latency}). In
+Hyderabad and Paris, all three public resolvers beat the ISP at the median; in
+Ohio they are comparable (29.0--56.1\,ms against CenturyLink's 44.5\,ms). We
+compare Do53 only, since the ISPs offer no DoH. Hounsel et al., also measuring
+from AWS EC2 (including Ohio), likewise found Cloudflare's and Google's Do53
+faster than the local recursor~\cite[\S4.2]{hounsel2020doh}.
+
+\begin{table}[t]
+  \centering
+  \small
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}lrrrr@{}}
+    \toprule
+    Median / p90 (ms) & Cloudflare & Google & Quad9 & ISP \\
+    \midrule
+    Ohio      & 38.5 / 321 & 56.1 / 200 & 29.0 / 185 & 44.5 / 195 \\
+    Hyderabad & 99.0 / 574 & 35.0 / 405 & 86.5 / 393 & 155.4 / 520 \\
+    Paris     & 22.7 / 177 & 29.5 / 127 & 21.4 / 165 & 68.2 / 188 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Do53 response latency, about 1.9 million responses per (region,
+  resolver). ISPs: CenturyLink (Ohio), Vodafone (Hyderabad), Orange (Paris).}
+  \label{tab:latency}
+\end{table}
+
+\subsection{Implications for researchers and policymakers}\label{sec:researchers}
+
+A public resolver is not a location-independent baseline: from Paris, Google's
+answers carry French legal blocking orders (\S\ref{sec:google}). This affects
+work that used Google's resolver as a control, such as OONI's older
+test~\cite{ooni-dnspage}, Singh et al., who counted Google's DoH resolver among
+five control networks~\cite[\S4.1.2]{singh2020india}, and Iris, which used both
+Google Public DNS servers among its four controls~\cite[\S4.1]{Pearce17}, as
+well as work that used a control node in one US academic network (ICLab, in its
+published analysis~\cite[\S III-E]{iclab}). One collection location sees one
+anycast instance's policy (\S\ref{sec:rel-one}), so Iris-style tooling should
+run from many locations. Tools should also record Extended DNS Errors: they
+separate a legal block (EDE 16 with a Lumen notice) from a broken nameserver,
+and gave us an operator-supplied explanation for every Google refusal in Paris,
+which we cross-checked against Lumen. For policymakers and courts, the same
+French orders appear at Google and Orange but not Cloudflare, from the same
+host, in three different forms (Table~\ref{tab:lumen}): how an order is carried
+out depends on the resolver, and EDE and Lumen make that visible.
+
+\subsection{Implications for users}\label{sec:users}
+
+Even the ``reliable backup'' can be subverted in transit: days before our
+collection began, a user reported their ISP intercepting plaintext DNS sent to
+Google and Cloudflare and returning its own address, which only DoH
+avoided~\cite{hegdedns,lobstersdns}. This is why we query public resolvers over
+both transports (\S\ref{sec:locations}). Public resolvers also fail on
+different sites: no (region, site) was flagged for more than one public
+resolver, and for every site an ISP blocked, at least two public resolvers
+answered in the timeslots we scored. (Our pipeline cannot see a block shared by
+most of a region's resolvers; \S\ref{sec:limitations}, L6.) Users should query
+several public resolvers rather than one, since any resolver can be ordered to
+block next, and each carries its own blocks (Google's French orders, Quad9's
+threat list).
+
+The cost is small. A client can query in parallel and stop at the first usable
+address, so it waits about as long as the fastest resolver that answers
+(Table~\ref{tab:latency}); refusals return quickly, so a blocking resolver adds
+little delay. Waiting for several answers lets a client compare them and catch
+a wrong address (which we do not measure), at the cost of waiting for the
+slowest resolver, though still not sequentially. There are trade-offs: every
+lookup goes to three companies, which costs privacy; it bypasses filtering some
+users chose (Quad9's threat list); and ``first answer wins'' trusts the least
+honest resolver. A stronger client would add Iris's checks
+(\S\ref{sec:scope}), pairing parallel DNS with HTTP and TLS checks on each
+answer.
+
+Where a user asks from changes what a public resolver answers: Google's French
+blocking orders are visible only from Paris. Measurement therefore needs
+multiple collection locations and should record EDEs. For users, querying
+Cloudflare, Google, and Quad9 together reached every site the local ISP
+blocked, at about one ISP lookup's latency.
