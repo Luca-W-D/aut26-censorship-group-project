@@ -5,6 +5,15 @@ in \S\ref{sec:stages}. Although we measure only blatant failures
 (\S\ref{sec:scope}), we find deliberate blocking at ISPs and at public
 resolvers, and regional differences at both.
 
+\subsection{Changes from our proposal}\label{sec:changes}
+
+We originally designed our methodology to measure how reliable DNS answers are
+over time and across resolvers. Our TA and professor pointed out that the same
+dataset could speak to current events, the blocking orders against public
+resolvers in Europe, and our related-work review then showed a gap in how prior
+work measured public resolvers (\S\ref{sec:rel-fit}). We reframed our analysis
+around that gap over the quarter; the data and methodology did not change.
+
 \subsection{Sites that block regions themselves}\label{sec:regional}
 
 \begin{figure}[t]
@@ -83,7 +92,7 @@ Paris host with Extended DNS Errors (EDE)~\cite{rfc8914} enabled. All 14
 returned EDE code 16, ``Censored''~\cite[\S4.17]{rfc8914}, with Google's
 explanatory text ``subject to a judicial injunction or other governmental
 blocking order for FR'' and a link to a notice in the Lumen
-database~\cite{lumen}. Google's FAQ says it blocks only for security or where
+database. Google's FAQ says it blocks only for security or where
 ``legally required to block a specific domain or domains''~\cite{googlednsfaq}.
 The 14 domains fall under six Lumen notices (Table~\ref{tab:lumen}). The same
 orders produce three outcomes from the same host: Orange sinkholes 12 of the 14
@@ -135,8 +144,7 @@ Delhi, and Columbus, Ohio~\cite{googlednsfaq}.
 
 A public resolver is not a location-independent baseline: from Paris, Google's
 answers carry French legal blocking orders (\S\ref{sec:google}). This affects
-work that used Google's resolver as a control, such as OONI's older
-test~\cite{ooni-dnspage}, Singh et al., who counted Google's DoH resolver among
+work that used Google's resolver as a control, such as Singh et al., who counted Google's DoH resolver among
 five control networks~\cite[\S4.1.2]{singh2020india}, and Iris, which used both
 Google Public DNS servers among its four controls~\cite[\S4.1]{Pearce17}, as
 well as work that used a control node in one US academic network (ICLab, in its

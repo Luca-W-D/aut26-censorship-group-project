@@ -59,7 +59,7 @@ FAILURE_COLOR = {
     "other_rcode": "#2d970a",
 }
 FAILURE_LABEL = {
-    "nxdomain": "NXDOMAIN", "refused": "Refused", "invalid_ip": "Mangled IP", "nodata": "A Record does not exist (NODATA)",
+    "nxdomain": "NXDOMAIN", "refused": "REFUSED", "invalid_ip": "Mangled IP", "nodata": "NODATA",
     "servfail": "SERVFAIL", "timeout": "Timeout", "transport_error": "Transport Error",
     "other_rcode": "Other",
 }

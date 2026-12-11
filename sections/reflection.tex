@@ -1,14 +1,8 @@
 \section{Reflection}\label{sec:reflection}
 
-\paragraph{What changed, and what did not work.} We originally designed our
-methodology to measure how reliable DNS answers are over time and across
-resolvers. Our TA and professor pointed out that the same dataset could speak
-to current events, the blocking orders against public resolvers in Europe, and
-our related-work review then showed a gap in how prior work measured public
-resolvers (\S\ref{sec:rel-fit}). We reframed our analysis around that gap over
-the quarter; the data and methodology did not change. The one change to
-collection was a fix to our collector, which ran out of memory when spawning
-many worker threads (\S\ref{sec:schedule}).
+\paragraph{What did not work.} Our collector ran out of memory when spawning
+many worker threads, and four runs failed to start (\S\ref{sec:schedule}); we
+fixed the collector and collection continued.
 
 \paragraph{What surprised us.} Google refused different domains in different
 regions; three gambling sites resolved only from India; and Pakistani

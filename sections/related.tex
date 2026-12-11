@@ -9,18 +9,15 @@ assumptions about which answers are correct.
 
 \subsection{Many machines, one control}\label{sec:rel-control}
 
-OONI detects many kinds of interference, including DNS, from volunteer probes.
-Its older (now obsolete) DNS test compared ISPs' answers against a control
-resolver~\cite{ooni-ts002}, Google, ``which we assume to not be tampered
-with''~\cite{ooni-dnspage}. ICLab records answers from both the local resolver
+OONI detects many kinds of interference, including DNS, from volunteer probes,
+comparing each probe's answers against those from OONI's own test
+helper~\cite{ooni-ts017}. ICLab records answers from both the local resolver
 and a public resolver, and compares them with the same queries from a control
 node in a US academic network, supplemented by OONI's control
 data~\cite[\S III-D, \S III-E, \S IV-A]{iclab}. Both target the most-studied
 case, a local resolver manipulating answers, and both judge answers against a
-control: a trusted resolver or a control location. That comparison is
-nuanced, since, as OONI notes, resolvers ``often provide users with IP
-addresses that are closest to them geographically''~\cite{ooni-dnspage}. We instead compare several resolvers against
-each other in each region, looking for differences rather than correctness.
+control. We instead compare several resolvers against each other in each
+region, looking for differences rather than correctness.
 
 \subsection{One machine querying many resolvers}\label{sec:rel-one}
 

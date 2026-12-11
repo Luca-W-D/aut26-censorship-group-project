@@ -38,8 +38,8 @@ domain in a timeslot if either transport returned a usable address.
 
 \subsection{Domains and schedule}\label{sec:schedule}
 
-We use the Tranco top-1M list~\cite{lepochat2019tranco} generated November 5,
-2026~\cite{tranco-k9yyw}: ranks 1--10,000, plus 10,000 domains sampled
+We use the Tranco top-1M list~\cite{lepochat2019tranco} K9YYW, generated
+November 5, 2026: ranks 1--10,000, plus 10,000 domains sampled
 uniformly from the rest to include less popular sites that may not use CDNs.
 The 20,000 domains are fixed for the study. Runs start at 00:00, 03:00, \ldots\
 UTC at all three locations (one run per location per three-hour
@@ -52,8 +52,8 @@ streams), for 39,760,000 query records in total.
 
 \subsection{Collector}\label{sec:collector}
 
-The collector is written in Python with \texttt{dnspython}~\cite{dnspython} and
-\texttt{httpx}~\cite{httpx} and requests A records only. Do53 queries use UDP
+The collector is written in Python with \texttt{dnspython} and
+\texttt{httpx} and requests A records only. Do53 queries use UDP
 and are retried over TCP if truncated; DoH reuses one HTTP/2 connection per
 resolver per run, avoiding repeated handshakes and excess load on the
 resolvers. Each query has a 5\,s timeout and no retries, with at most 50

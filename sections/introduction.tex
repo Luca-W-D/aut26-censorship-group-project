@@ -1,53 +1,54 @@
 \section{Introduction}\label{sec:intro}
 
-Whoever answers a DNS query decides what is reachable. DNS underlies all web
-access and is built into the configuration of operating systems, home
-hardware, and even vehicles, yet it was designed assuming trustworthy parties
-and plaintext UDP. DNS over HTTPS (DoH)~\cite[\S9]{rfc8484} and DNS over TLS
-(DoT)~\cite[\S8]{rfc7858} protect a query in transit, but not its answer: the
-resolver can still return a wrong address. DNSSEC authenticates the answer, but
-deployment is thin. In the week of December 4--11, 2026, at most about 5\% of
-queries to Cloudflare's \texttt{1.1.1.1} for \texttt{.com} domains were
-DNSSEC-secured~\cite{cloudflare-radar-dns-query-volume-for-com-domains}, and a
-resolver can still decline to respond. Most users therefore depend entirely on
-their ISP's resolver or a large public one.
+Whoever answers a DNS query can affect what is reachable. DNS underlies all web
+access and is built into the configurations of operating systems, home
+hardware, and even vehicles, yet DNS's original design has naive security: DNS is sent over plaintext UDP
+and trusts all answers. Subsequent cryptographic techniques such as DNS over
+HTTPS (DoH)~\cite[\S9]{rfc8484} and DNS over TLS (DoT)~\cite[\S8]{rfc7858}
+protect queries in transit, and DNSSEC can authenticate responses. However,
+DNSSEC adoption remains low (Cloudflare reports that at most about 5\% of
+queries to \texttt{1.1.1.1} for \texttt{.com} domains are
+DNSSEC-secured~\cite{cloudflare-radar-dns-query-volume-for-com-domains}), and
+resolvers can simply refuse to respond. Most users, therefore, depend entirely
+on their chosen resolver's responses.
 
-When Turkish ISPs blocked sites through their resolvers in 2014, users switched
-to Google's and OpenDNS's public resolvers, whose addresses were graffitied
-across the country~\cite[p.~38]{feamsterfiltered}; technical users still make
-the same switch today~\cite{lobstersdns}.
+Public resolvers have been a known alternative to restrictive ISPs. When
+Turkish ISPs blocked Twitter through their resolvers in 2014, users
+switched to Google's public resolver, whose address was graffitied across the
+country~\cite[p.~38]{feamsterfiltered}. Even today, technical users still
+discuss their preferred resolvers on public forums~\cite{lobstersdns}.
 
-This source of truth is now under pressure. European rights holders and courts
-demand that public resolvers block sports-streaming sites, in France on behalf
-of beIN~\cite{quad9aurevoir}. On October 21, 2026, a French court imposed daily
-penalties on Quad9, which refused to block and is withdrawing from
+These trusted public resolvers are now under pressure. European copyright
+owners have demanded in court that the resolvers block sports-streaming sites
+in France. On October 21, 2026, a French court imposed daily penalties on
+Quad9, which refused to block and is now withdrawing from
 France~\cite{quad9aurevoir}. OpenDNS has already left France, Portugal, and
-(temporarily) Belgium, and a Belgian order, under appeal, would penalize
-Cloudflare, Google, and Cisco if they do not block by early January
-2027~\cite{cloudflarequad9france}. If a public resolver blocks differently
-depending on where a query comes from, switching to it no longer escapes local
-blocking: the workaround inherits the blocking of the user's country. And
-methodologies that assume a public resolver is uncensored, an assumption that
-no longer holds everywhere, may understate censorship (\S\ref{sec:related}).
-Our results show what each party can do (\S\ref{sec:researchers}--\ref{sec:users}):
-researchers can collect from many locations and record Extended DNS Errors,
-policymakers and courts can see how each resolver carries out the same order,
-and users can query several public resolvers in parallel.
+(temporarily) Belgium, and Cloudflare, Google, and Cisco are under similar
+threat of penalty~\cite{cloudflarequad9france}. If public resolvers are forced
+to block, they no longer protect users from their ISP's blocking. As another
+effect, DNS manipulation studies that assumed public resolvers are uncensored
+could lose accuracy (\S\ref{sec:related}).
 
-We ask: \emph{how does an international user's DNS experience vary with their
+Our measurement of public resolvers against ISPs shows how stakeholders can
+react (\S\ref{sec:researchers}--\ref{sec:users}): researchers can collect from
+many locations and record Extended DNS Errors; policymakers and courts can see
+how each resolver carries out the same order; and users can query multiple
+public resolvers to avoid blocking.
+
+We ask: \emph{how do international users' DNS experiences vary with their
 location and choice of resolver?} We query multiple resolvers from multiple
-collection locations (prior work does one or the other, \S\ref{sec:related}),
-without assuming any resolver is correct. We release a 12-day, 39.76M-query
-dataset from three countries with our collection and analysis code
-(\S\ref{sec:collector}). Our findings:
+collection locations without assuming any resolver is correct, unlike prior
+work (\S\ref{sec:related}). We release our 12-day, 39.76M-query dataset, along
+with the code used to collect and analyze it (\S\ref{sec:collector}). We find
+that:
 \begin{itemize}
-  \item A public resolver's answers depend on the collection location: Google
+  \item a public resolver's answers depend on the collection location: Google
     refused 14 domains only from Paris, each citing a French legal blocking
-    order (\S\ref{sec:google}).
-  \item Each resolver blocks in its own way: NXDOMAIN at Vodafone and Quad9,
+    order (\S\ref{sec:google});
+  \item each resolver blocks in its own way: NXDOMAIN at Vodafone and Quad9,
     a \texttt{127.0.0.1} sinkhole at Orange, and REFUSED at Google
-    (\S\ref{sec:isp}--\ref{sec:google}).
-  \item No ISP-blocked site was blocked by more than one public resolver, and
-    querying all three in parallel costs about one ISP lookup
-    (\S\ref{sec:users}).
+    (\S\ref{sec:isp}--\ref{sec:google}); and
+  \item no ISP-blocked site was blocked by more than one public resolver,
+    suggesting that public resolvers' responses can be combined to avoid
+    censorship (\S\ref{sec:users}).
 \end{itemize}

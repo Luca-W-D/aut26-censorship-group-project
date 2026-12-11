@@ -1,16 +1,15 @@
 \abstract{
-Users depend on DNS resolvers to reach any content, and many have turned to
-large public resolvers as a trusted alternative to their ISP's. Those public
-resolvers are now under legal pressure to block. We measure how a user's DNS
-experience varies with location and choice of resolver: from three AWS
-collection locations (Ohio, Hyderabad, and Paris), we queried Cloudflare,
-Google, Quad9, and one local ISP resolver for 20,000 Tranco domains every three
-hours for 12 days, 39.76 million queries in total. Public resolvers refuse
-different domains depending on where the query comes from. Google, a resolver
-prior work has used as an uncensored control, refused 14 domains only
-from Paris, and each, when re-queried, returned an Extended DNS Error citing a
-French legal blocking order. Censorship measurement therefore needs multiple
-collection locations. For users, no site the local ISP blocked was blocked by
-more than one public resolver, and querying all three in parallel costs about
-the same latency as one ISP lookup.
+Every user depends on DNS resolvers as a core component of internet
+infrastructure. For years, many users have turned to large public resolvers as
+a trusted alternative to their ISP's. These public resolvers are now under
+legal pressure to restrict certain content. We measure how users' DNS
+experience varies with their location and choice of resolver. From three
+international AWS datacenters, we queried Cloudflare, Google, Quad9, and a
+local ISP's for 20,000 popular domains every three hours for 12 days.
+The resulting dataset reveals that public resolvers refuse different domains depending on where the query comes
+from. Google, a resolver that prior work treated as uncensored, refused 14
+domains only from Paris, each with an Extended DNS Error citing a French legal
+blocking order. This finding has two main implications. For users, switching to a public resolver no longer reliably
+avoids local DNS restrictions. For researchers, public resolvers vary their responses geographically,
+so accurate measurement needs multiple collection locations.
 }
