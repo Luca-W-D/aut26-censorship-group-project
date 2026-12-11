@@ -1,3 +1,5 @@
+% Pre-audit entries, used only by the older sections/*.tex. Not re-verified.
+
 @article{reich2013modular,
   title={{Modular SDN Programming with Pyretic}},
 author={Reich, Joshua and Monsanto, Christopher and Foster, Nate and Rexford,
@@ -9,40 +11,10 @@ Jennifer and Walker, David},
   year={2013}
 }
 
-@inproceedings{lepochat2019tranco,
-  title={{Tranco: A Research-Oriented Top Sites Ranking Hardened Against Manipulation}},
-  author={Le Pochat, Victor and Van Goethem, Tom and Tajalizadehkhoob, Samaneh and
-Korczy{\'n}ski, Maciej and Joosen, Wouter},
-  booktitle={Proceedings of the 26th Network and Distributed System Security Symposium (NDSS)},
-  year={2019}
-}
-
-@misc{rfc8484,
-  title={{DNS Queries over HTTPS (DoH)}},
-  author={Hoffman, Paul and McManus, Patrick},
-  howpublished={RFC 8484},
-  year={2018},
-  url={https://www.rfc-editor.org/rfc/rfc8484}
-}
-
 @online{quad9privacy,
   title={{Quad9 Data Privacy Policy}},
   author={{Quad9}},
   url={https://quad9.net/privacy/policy/},
-  urldate={2026-10-18}
-}
-
-@online{googlednsisp,
-  title={{Google Public DNS for ISPs}},
-  author={{Google}},
-  url={https://developers.google.com/speed/public-dns/docs/isp},
-  urldate={2026-10-18}
-}
-
-@online{quad9forwarder,
-  title={{DNS Forwarder Best Practices}},
-  author={{Quad9}},
-  url={https://docs.quad9.net/Quad9_For_Organizations/DNS_Forwarder_Best_Practices/},
   urldate={2026-10-18}
 }
 
@@ -66,14 +38,6 @@ Korczy{\'n}ski, Maciej and Joosen, Wouter},
   author={{WideOpenWest}},
   url={https://www.wowway.com/},
   urldate={2026-11-06}
-}
-
-@inproceedings{Pearce17,
-  title={{Global Measurement of DNS Manipulation}},
-  author={Pearce, Paul and Jones, Ben and Li, Frank and Ensafi, Roya and
-Feamster, Nick and Weaver, Nicholas and Paxson, Vern},
-  booktitle={Proceedings of the 26th USENIX Security Symposium},
-  year={2017}
 }
 
 @inproceedings{Hoang21,
@@ -101,3 +65,400 @@ Maggs, Bruce M. and Mislove, Alan and Wilson, Christo},
 Communications on the Internet (FOCI)},
   year={2021}
 }
+
+% Verified bibliography for the scaffold (drafting/scaffold.md), audited 2026-12-10.
+% Every field below was read off the source itself (PDF title page, ACM/IEEE/USENIX/Crossref
+% metadata, or the web page). See drafting/citation_audit.md for the claim-by-claim check.
+% Entries marked UNVERIFIED could not be checked and must not be cited with specifics until someone does.
+
+% ---------------------------------------------------------------- Papers
+
+@inproceedings{Pearce17,
+  author    = {Pearce, Paul and Jones, Ben and Li, Frank and Ensafi, Roya and Feamster, Nick and Weaver, Nicholas and Paxson, Vern},
+  title     = {{Global Measurement of DNS Manipulation}},
+  booktitle = {Proceedings of the 26th USENIX Security Symposium},
+  publisher = {USENIX Association},
+  address   = {Vancouver, BC, Canada},
+  month     = aug,
+  year      = {2017},
+  pages     = {307--323},
+  isbn      = {978-1-931971-40-9},
+  url       = {https://www.usenix.org/conference/usenixsecurity17/technical-sessions/presentation/pearce}
+}
+
+@inproceedings{satellite,
+  author    = {Scott, Will and Anderson, Thomas and Kohno, Tadayoshi and Krishnamurthy, Arvind},
+  title     = {{Satellite: Joint Analysis of CDNs and Network-Level Interference}},
+  booktitle = {2016 USENIX Annual Technical Conference (USENIX ATC 16)},
+  publisher = {USENIX Association},
+  address   = {Denver, CO, USA},
+  month     = jun,
+  year      = {2016},
+  pages     = {195--208},
+  isbn      = {978-1-931971-30-0},
+  url       = {https://www.usenix.org/conference/atc16/technical-sessions/presentation/scott}
+}
+
+@inproceedings{censoredplanet-ccs20,
+  author    = {Sundara Raman, Ram and Shenoy, Prerana and Kohls, Katharina and Ensafi, Roya},
+  title     = {{Censored Planet: An Internet-wide, Longitudinal Censorship Observatory}},
+  booktitle = {Proceedings of the 2020 ACM SIGSAC Conference on Computer and Communications Security (CCS '20)},
+  publisher = {ACM},
+  address   = {Virtual Event, USA},
+  month     = nov,
+  year      = {2020},
+  pages     = {49--66},
+  isbn      = {978-1-4503-7089-9},
+  doi       = {10.1145/3372297.3417883}
+}
+
+@inproceedings{iclab,
+  author    = {Niaki, Arian Akhavan and Cho, Shinyoung and Weinberg, Zachary and Hoang, Nguyen Phong and Razaghpanah, Abbas and Christin, Nicolas and Gill, Phillipa},
+  title     = {{ICLab: A Global, Longitudinal Internet Censorship Measurement Platform}},
+  booktitle = {2020 IEEE Symposium on Security and Privacy (SP)},
+  publisher = {IEEE},
+  month     = may,
+  year      = {2020},
+  pages     = {135--151},
+  doi       = {10.1109/SP40000.2020.00014}
+}
+% Section numbers in the audit were checked against arXiv 1907.04245v2, not the IEEE PDF.
+
+@inproceedings{anderson2014,
+  author    = {Anderson, Collin and Winter, Philipp and {Roya}},
+  title     = {{Global Network Interference Detection over the RIPE Atlas Network}},
+  booktitle = {4th USENIX Workshop on Free and Open Communications on the Internet (FOCI 14)},
+  publisher = {USENIX Association},
+  address   = {San Diego, CA, USA},
+  month     = aug,
+  year      = {2014},
+  url       = {https://www.usenix.org/system/files/conference/foci14/foci14-anderson.pdf}
+}
+% Third author really is listed by one name, "Roya" (Independent Researcher), on the paper and USENIX's BibTeX.
+
+@inproceedings{jin2021,
+  author    = {Jin, Lin and Hao, Shuai and Wang, Haining and Cotton, Chase},
+  title     = {{Understanding the Impact of Encrypted DNS on Internet Censorship}},
+  booktitle = {Proceedings of the Web Conference 2021 (WWW '21)},
+  publisher = {ACM},
+  address   = {Ljubljana, Slovenia},
+  year      = {2021},
+  pages     = {484--495},
+  doi       = {10.1145/3442381.3450084}
+}
+
+@inproceedings{singh2020india,
+  author    = {Singh, Kushagra and Grover, Gurshabad and Bansal, Varun},
+  title     = {{How India Censors the Web}},
+  booktitle = {Proceedings of the 12th ACM Conference on Web Science (WebSci '20)},
+  publisher = {ACM},
+  address   = {Southampton, United Kingdom},
+  year      = {2020},
+  doi       = {10.1145/3394231.3397891}
+}
+
+@inproceedings{hounsel2020doh,
+  author    = {Hounsel, Austin and Borgolte, Kevin and Schmitt, Paul and Holland, Jordan and Feamster, Nick},
+  title     = {{Comparing the Effects of DNS, DoT, and DoH on Web Performance}},
+  booktitle = {Proceedings of The Web Conference 2020 (WWW '20)},
+  publisher = {ACM},
+  year      = {2020},
+  doi       = {10.1145/3366423.3380139}
+}
+% Content checked against arXiv 1907.08089v3; page numbers in the ACM version not checked.
+
+@inproceedings{lepochat2019tranco,
+  author    = {Le Pochat, Victor and Van Goethem, Tom and Tajalizadehkhoob, Samaneh and Korczy{\'n}ski, Maciej and Joosen, Wouter},
+  title     = {{Tranco: A Research-Oriented Top Sites Ranking Hardened Against Manipulation}},
+  booktitle = {Proceedings of the Network and Distributed System Security Symposium (NDSS)},
+  address   = {San Diego, CA, USA},
+  month     = feb,
+  year      = {2019},
+  doi       = {10.14722/ndss.2019.23386}
+}
+
+@article{sattler2026dnssec,
+  author  = {Sattler, Tobias},
+  title   = {{A data-driven analysis of DNSSEC self-deployment among ICANN-accredited registrars}},
+  journal = {International Journal of Information Management Data Insights},
+  volume  = {6},
+  number  = {2},
+  pages   = {100457},
+  year    = {2026},
+  doi     = {10.1016/j.jjimei.2026.100457}
+}
+% Metadata from Crossref. Only the abstract and the author's RIPE Labs summary were readable (ScienceDirect 403).
+
+% ---------------------------------------------------------------- RFCs
+
+@misc{rfc8484,
+  author       = {Hoffman, Paul and McManus, Patrick},
+  title        = {{DNS Queries over HTTPS (DoH)}},
+  howpublished = {RFC 8484},
+  month        = oct,
+  year         = {2018},
+  url          = {https://www.rfc-editor.org/rfc/rfc8484}
+}
+
+@misc{rfc7858,
+  author       = {Hu, Zi and Zhu, Liang and Heidemann, John and Mankin, Allison and Wessels, Duane and Hoffman, Paul},
+  title        = {{Specification for DNS over Transport Layer Security (TLS)}},
+  howpublished = {RFC 7858},
+  month        = may,
+  year         = {2016},
+  url          = {https://www.rfc-editor.org/rfc/rfc7858}
+}
+% Only needed if §1 keeps "DoT".
+
+@misc{rfc8914,
+  author       = {Kumari, Warren and Hunt, Evan and Arends, Roy and Hardaker, Wes and Lawrence, David C.},
+  title        = {{Extended DNS Errors}},
+  howpublished = {RFC 8914},
+  month        = oct,
+  year         = {2020},
+  url          = {https://www.rfc-editor.org/info/rfc8914}
+}
+
+% ---------------------------------------------------------------- OONI
+
+@online{oonitanzania,
+  author  = {Xynou, Maria and Filast{\`o}, Arturo and Gulati, Mehul},
+  title   = {{OONI Analysis on the Blocking of the X Social Media Platform in Tanzania}},
+  organization = {OONI Blog},
+  date    = {2025-08-07},
+  url     = {https://ooni.org/post/2025-tanzania-blocked-twitter/},
+  urldate = {2026-12-10}
+}
+
+@online{ooni-dnspage,
+  author  = {{Open Observatory of Network Interference (OONI)}},
+  title   = {{DNS Consistency}},
+  organization = {OONI test description (undated)},
+  url     = {https://ooni.org/nettest/dns-consistency/},
+  urldate = {2026-12-10}
+}
+
+@online{ooni-ts002,
+  author  = {{Open Observatory of Network Interference (OONI)}},
+  title   = {{DNS Consistency}},
+  organization = {OONI specification ts-002, version 0.2.0, status: obsolete},
+  url     = {https://github.com/ooni/spec/blob/master/nettests/ts-002-dns-consistency.md},
+  urldate = {2026-12-10}
+}
+
+@online{ooni-ts017,
+  author  = {{Open Observatory of Network Interference (OONI)}},
+  title   = {{Web Connectivity}},
+  organization = {OONI specification ts-017, version 2024-02-14-001, status: current},
+  url     = {https://github.com/ooni/spec/blob/master/nettests/ts-017-web-connectivity.md},
+  urldate = {2026-12-10}
+}
+
+% ---------------------------------------------------------------- Censored Planet, RIPE Atlas
+
+@online{censoredplanet-dashboard,
+  author  = {{Censored Planet}},
+  title   = {{Censored Planet Dashboard}},
+  url     = {https://dashboard.censoredplanet.org/},
+  urldate = {2026-12-10}
+}
+
+@online{censoredplanet-docs,
+  author  = {{Censored Planet}},
+  title   = {{DNS Data -- Satellite}},
+  organization = {Censored Planet Observatory Documentation},
+  url     = {https://docs.censoredplanet.org/dns.html},
+  urldate = {2026-12-10}
+}
+% New; only needed if §2.2 uses it for "Satellite/Iris ran from a machine at the University of Michigan".
+
+@online{apnic-atlas2026,
+  author  = {Nosyk, Yevheniya},
+  title   = {{A day in the life of RIPE Atlas}},
+  organization = {APNIC Blog},
+  date    = {2026-04-08},
+  url     = {https://blog.apnic.net/2026/04/08/a-day-in-the-life-of-ripe-atlas/},
+  urldate = {2026-12-10}
+}
+
+@online{cloudlookingglass,
+  author  = {{Cloud Looking Glass}},
+  title   = {{Cloudflare DNS Status}},
+  url     = {https://cloudlooking.glass/status/cloudflare/dns-1d.html},
+  urldate = {2026-12-10}
+}
+
+@online{ripeatlas,
+  author  = {{RIPE NCC}},
+  title   = {{Probes}},
+  organization = {RIPE Atlas Documentation, REST API Reference},
+  url     = {https://atlas.ripe.net/docs/apis/rest-api-reference/probes/},
+  urldate = {2026-12-10}
+}
+
+@online{ripeatlasudm,
+  author  = {{RIPE NCC}},
+  title   = {{User-Defined Measurements}},
+  organization = {RIPE Atlas Documentation},
+  url     = {https://atlas.ripe.net/docs/getting-started/user-defined-measurements.html},
+  urldate = {2026-12-10}
+}
+
+% ---------------------------------------------------------------- Resolver operators
+
+@online{googlednsfaq,
+  author  = {{Google}},
+  title   = {{Frequently Asked Questions}},
+  organization = {Google Public DNS},
+  url     = {https://developers.google.com/speed/public-dns/faq},
+  urldate = {2026-12-10}
+}
+
+@online{googleecs,
+  author  = {{Google}},
+  title   = {{EDNS Client Subnet (ECS) Guidelines}},
+  organization = {Google Public DNS},
+  url     = {https://developers.google.com/speed/public-dns/docs/ecs},
+  urldate = {2026-12-10}
+}
+
+@online{googlednsisp,
+  author  = {{Google}},
+  title   = {{Google Public DNS for ISPs}},
+  organization = {Google Public DNS},
+  url     = {https://developers.google.com/speed/public-dns/docs/isp},
+  urldate = {2026-12-10}
+}
+
+@online{cloudflare1111,
+  author  = {Gu{\dh}mundsson, {\'O}lafur},
+  title   = {{Introducing DNS Resolver, 1.1.1.1 (not a joke)}},
+  organization = {Cloudflare Blog},
+  date    = {2018-04-01},
+  url     = {https://blog.cloudflare.com/dns-resolver-1-1-1-1/},
+  urldate = {2026-12-10}
+}
+
+@online{cloudflarefaq,
+  author  = {{Cloudflare}},
+  title   = {{FAQ}},
+  organization = {Cloudflare 1.1.1.1 docs},
+  url     = {https://developers.cloudflare.com/1.1.1.1/faq/},
+  urldate = {2026-12-10}
+}
+
+@online{cloudflarenetops,
+  author  = {{Cloudflare}},
+  title   = {{Network operators}},
+  organization = {Cloudflare 1.1.1.1 docs},
+  url     = {https://developers.cloudflare.com/1.1.1.1/infrastructure/network-operators/},
+  urldate = {2026-12-10}
+}
+% Replaces cloudflareratelimit (2018 forum post by an unverified user).
+
+@online{quad9services,
+  author  = {{Quad9}},
+  title   = {{Service Addresses \& Features}},
+  url     = {https://quad9.net/service/service-addresses-and-features},
+  urldate = {2026-12-10}
+}
+
+@online{quad9faq,
+  author  = {{Quad9}},
+  title   = {{Frequently Asked Questions}},
+  url     = {https://quad9.net/support/faq/},
+  urldate = {2026-12-10}
+}
+
+@online{quad9forwarder,
+  author  = {{Quad9}},
+  title   = {{DNS Forwarder Best Practices}},
+  organization = {Quad9 Documentation},
+  url     = {https://docs.quad9.net/Quad9_For_Organizations/DNS_Forwarder_Best_Practices/},
+  urldate = {2026-12-10}
+}
+
+% ---------------------------------------------------------------- News, blogs, other
+
+@online{cloudflarequad9france,
+  author  = {Nemeroff, Patrick and Smits, Christiaan},
+  title   = {{Quad9's withdrawal from France: A canary in the coal mine}},
+  organization = {Cloudflare Blog},
+  date    = {2026-11-17},
+  url     = {https://blog.cloudflare.com/quad9-withdrawal-from-france/},
+  urldate = {2026-12-10}
+}
+
+@online{quad9aurevoir,
+  author  = {{Quad9}},
+  title   = {{Farewell, France}},
+  organization = {Quad9 Blog},
+  date    = {2026-10-22},
+  url     = {https://quad9.net/news/blog/au-revoir-france/},
+  urldate = {2026-12-10}
+}
+% New: primary source for the Oct 21 ruling, the penalty, and the Nov 24 withdrawal date.
+
+@online{zscalerbrazil,
+  author  = {Sobrier, Julien},
+  title   = {{Brazilian Bank Targeted by Phishing Site and DNS Poisoning}},
+  organization = {Zscaler},
+  date    = {2011-07-18},
+  url     = {https://www.zscaler.com/blogs/security-research/brazilian-bank-targeted-phishing-site-and-dns-poisoning},
+  urldate = {2026-12-10}
+}
+
+@online{hegdedns,
+  author  = {Hegde, Karthikey},
+  title   = {{So my ISP was hijacking my DNS}},
+  date    = {2026-11-03},
+  url     = {https://karthihegde.dev/posts/dns_tampering},
+  urldate = {2026-12-10}
+}
+
+@online{lobstersdns,
+  author  = {{dracarys\_18}},
+  title   = {{So my ISP was hijacking my DNS}},
+  organization = {Lobsters},
+  date    = {2026-11-04},
+  url     = {https://lobste.rs/s/cozhtg/so_my_isp_was_hijacking_my_dns},
+  urldate = {2026-12-10}
+}
+
+@online{tranco-k9yyw,
+  author  = {Le Pochat, Victor and Van Goethem, Tom and Tajalizadehkhoob, Samaneh and Korczy{\'n}ski, Maciej and Joosen, Wouter},
+  title   = {{Tranco list K9YYW}},
+  date    = {2026-11-05},
+  url     = {https://tranco-list.eu/list/K9YYW/1000000},
+  urldate = {2026-12-10}
+}
+% Our 20k sample was rebuilt byte-for-byte from this list with build_sample.py --seed 2026.
+% The /list/K9YYW page itself was not opened; check the URL resolves before citing.
+
+% ---------------------------------------------------------------- UNVERIFIED (needs a human)
+
+@online{lumen,
+  author  = {{Berkman Klein Center for Internet \& Society}},
+  title   = {{Lumen Database}},
+  url     = {https://lumendatabase.org/},
+  urldate = {2026-12-05}
+}
+% Database attribution verified. The six notices (83330715, 49870129, 55617888, 80479058, 92306685,
+% 81324536) are behind a JavaScript bot check and were NOT read. Someone must open each in a browser.
+
+@unpublished{feamsterfiltered,
+  author = {Feamster, Nick},
+  title  = {{Filtered: How Corporations, Governments, and Algorithms Control What You See Online}},
+  note   = {Book manuscript, version of November 5, 2026},
+  year   = {2026}
+}
+% Course textbook manuscript by our professor (class has access; not online). Metadata from the V2 bib.
+% Someone with the manuscript must confirm p. 38 (Turkey graffiti) and p. 199 (2025 vendor leak, Tranco/Citizen Lab).
+
+@online{googlelocations,
+  author  = {{Google Cloud}},
+  title   = {{Global Locations -- Regions \& Zones}},
+  url     = {https://cloud.google.com/about/locations},
+  urldate = {2026-12-10}
+}
+% Verified as a page, but it says nothing about Public DNS. No longer cited in scaffold.md (§4.4 now cites googlednsfaq).
