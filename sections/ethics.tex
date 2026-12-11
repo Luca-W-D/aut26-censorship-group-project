@@ -2,65 +2,56 @@
 
 \subsection{Ethics}\label{sec:ethics}
 
-We built Iris's ethical considerations~\cite[\S3.2]{Pearce17} into our design.
-
-\paragraph{E1: Collection locations.} We use datacenter hosts, not volunteers,
-so no person in a censored region sends queries for blocked domains (at a cost
-to representativeness, L2).
-
-\paragraph{E2: Resolvers.} We query only large public and ISP infrastructure
-resolvers, never open resolvers, which are often DNS forwarders in home routers
-whose owners could appear to request restricted content~\cite[\S1]{Pearce17}.
-
-\paragraph{E3: Load.} We cap each public-resolver transport at 100\,qps,
-against published figures: Google's default limit is 1,500\,qps per client
-IP~\cite{googlednsisp}, Quad9 asks to be contacted above 500\,qps from one
-egress IP~\cite{quad9forwarder}, and Cloudflare gives no number but says
-scanning traffic from one IP may be rate limited~\cite{cloudflarenetops}. We
-cap ISP resolvers at 10\,qps, since we expect their infrastructure to be less
-robust. Each authoritative server, for a top-1M site, receives at most 21
-queries per timeslot across all machines (one per stream), in the worst case of
-no DNS caching.
-
-\paragraph{E4: ISP resolver addresses.} These come from public documentation,
-forums, specifications, or explicit hostnames, so they are publicly known,
-though perhaps not intended for non-customers. Iris, following the Belmont and
-Menlo reports~\cite{belmont,menlo}, states the principle of justice: ``the
-beneficiaries of an experiment should be the same population that bears the
-risk of that experiment''~\cite[\S3.2]{Pearce17}. The resolvers we query are
-the ones blocking orders target, and our results can inform that policy.
-
-\paragraph{E5: Measured sites.} We never contacted the measured sites, and we
-coded categories without visiting them, which protects researchers at some cost
-to label accuracy (L5).
+Iris introduced an ethics framework for DNS censorship
+measurement~\cite[\S3.2]{Pearce17}, and we followed its considerations:
+\begin{enumerate}
+  \item We collect from datacenter hosts rather than volunteers, so no person
+    in a censored region sends queries for blocked domains, at a cost to
+    representativeness (L2).
+  \item We query only large public and ISP resolvers, never open resolvers,
+    which are often home routers whose owners could appear to request
+    restricted content~\cite[\S1]{Pearce17}.
+  \item We stay well below published load limits: 100\,qps per
+    public-resolver transport, against Google's default of 1,500\,qps per
+    client IP~\cite{googlednsisp} and Quad9's request for contact above
+    500\,qps~\cite{quad9forwarder} (Cloudflare publishes no
+    number~\cite{cloudflarenetops}), and 10\,qps per ISP resolver. Even without
+    caching, a site's authoritative server receives at most 21 queries per
+    timeslot.
+  \item ISP resolver addresses come from public documentation, forums,
+    specifications, or explicit hostnames, though they may not be intended for
+    non-customers. Under Iris's principle of justice, drawn from the Belmont and
+    Menlo reports~\cite{belmont,menlo}, those who bear a study's risk should
+    benefit from it: these are the resolvers blocking orders target, and our
+    results can inform that policy.
+  \item We never contacted the measured sites and coded their categories
+    without visiting them, at some cost to label accuracy (L5).
+\end{enumerate}
 
 \subsection{Limitations}\label{sec:limitations}
 
-\paragraph{L1: Lower bound.} We detect only blatant failures
-(\S\ref{sec:scope}); a block page hosted on an ISP's own network passes our
-check. Our counts are a lower bound, and the study a proof of concept.
-
-\paragraph{L2: Representativeness.} AWS hosts are not residential customers,
-and we query ISP resolvers from outside their networks. A larger study could
-use local hosting providers in stub ASes that transit through local ISPs.
-
-\paragraph{L3: Domain list.} We use 20,000 Tranco domains, and a 2025
-censorship-vendor leak showed that Tranco and Citizen Lab lists miss most
-censored domains~\cite[p.~199]{feamsterfiltered}, so we likely undercount. The
-domain list is a command-line input, so the study can be rerun with a better
-list.
-
-\paragraph{L4: IPv4 only.} We query A records only, though IPv6 carries a
-significant share of traffic.
-
-\paragraph{L5: Hand-coded categories.} Our labels for the 198 domains
-(\S\ref{sec:stages}) can be wrong, so we report categories rather than
-individual sites and treat per-category counts as approximate.
-
-\paragraph{L6: Shared blocks.} When at most one of a region's four resolvers
-answers, Stage~2 drops the timeslot and Stage~1 may call the site regional, so
-a block shared by most of a region's resolvers is invisible. We argue that the
-regional sites are genuinely regional because their failures are upstream
-errors (SERVFAIL, NODATA), unlike the NXDOMAIN, REFUSED, or sinkhole each
-resolver uses when it does block (\S\ref{sec:regional}); further research could
-confirm this.
+\begin{enumerate}[label=L\arabic*.]
+  \item We detect only blatant failures (\S\ref{sec:scope}); a block page
+    hosted on an ISP's own network passes our check. Our counts are a lower
+    bound, and the study a proof of concept.
+  \item AWS hosts are not residential customers, and we query ISP resolvers
+    from outside their networks. A larger study could use local hosting
+    providers in stub ASes that transit through local ISPs.
+  \item We use 20,000 Tranco domains, and a 2025 censorship-vendor leak showed
+    that Tranco and Citizen Lab lists miss most censored
+    domains~\cite[p.~199]{feamsterfiltered}, so we likely undercount. The
+    domain list is a command-line input, so the study can be rerun with a
+    better list.
+  \item We query A records only, though IPv6 carries a significant share of
+    traffic.
+  \item Our hand-coded labels for the 198 domains (\S\ref{sec:stages}) can be
+    wrong, so we report categories rather than individual sites and treat
+    per-category counts as approximate.
+  \item When at most one of a region's four resolvers answers, Stage~2 drops
+    the timeslot and Stage~1 may call the site regional, so a block shared by
+    most of a region's resolvers is invisible. We argue that the regional
+    sites are genuinely regional because their failures are upstream errors
+    (SERVFAIL, NODATA), unlike the NXDOMAIN, REFUSED, or sinkhole each resolver
+    uses when it does block (\S\ref{sec:regional}); further research could
+    confirm this.
+\end{enumerate}

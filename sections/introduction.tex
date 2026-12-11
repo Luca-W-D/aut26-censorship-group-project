@@ -12,10 +12,8 @@ DNSSEC-secured~\cite{cloudflare-radar-dns-query-volume-for-com-domains}, and a
 resolver can still decline to respond. Most users therefore depend entirely on
 their ISP's resolver or a large public one.
 
-Resolvers get answers wrong, by accident and on purpose. In 2011, hijacked DNS
-servers in Brazil resolved \texttt{santander.com.br} to a phishing
-site~\cite{zscalerbrazil}. Indian ISPs block deliberately, and ACT, Airtel,
-BSNL, and MTNL do so via DNS~\cite[\S5.1, Table~2]{singh2020india}. When the block lives in the ISP's resolver, users route
+Resolvers also get answers wrong on purpose: in India, ACT, Airtel, BSNL, and
+MTNL block via DNS~\cite[\S5.1, Table~2]{singh2020india}. When the block lives in the ISP's resolver, users route
 around it by switching to a public one: in Turkey in 2014, the addresses of
 Google's and OpenDNS's resolvers were graffitied across the
 country~\cite[p.~38]{feamsterfiltered}. Public resolvers became the trusted
@@ -49,9 +47,10 @@ without assuming any resolver is correct. We contribute:
     invalid addresses, and REFUSED (\S\ref{sec:isp}--\ref{sec:google}).
   \item For users: no ISP-blocked site was blocked by more than one public
     resolver, and parallel queries cost about one ISP lookup
-    (\S\ref{sec:latency}, \S\ref{sec:users}).
+    (\S\ref{sec:users}).
 \end{itemize}
-Researchers can run Iris-style tooling from many locations and record Extended
-DNS Errors; policymakers and courts gain evidence of how an order is carried
-out, resolver by resolver; and users can query several public resolvers in
-parallel (\S\ref{sec:researchers}--\ref{sec:users}).
+These results also show who can act, as we discuss in
+\S\ref{sec:researchers}--\ref{sec:users}: researchers can collect from many
+locations and record Extended DNS Errors, policymakers and courts can see how
+each resolver carries out the same order, and users can query several public
+resolvers in parallel.

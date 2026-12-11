@@ -9,23 +9,14 @@ resolvers, and regional differences at both.
 
 \begin{figure}[t]
   \centering
-  \includegraphics[width=0.65\columnwidth]{resolver_flow.png}
-  \caption{A recursive resolver answers a user's query by asking root, TLD,
-  and the site's authoritative nameservers.}
-  \label{fig:flow}
-\end{figure}
-
-\begin{figure}[t]
-  \centering
   \includegraphics[width=0.9\columnwidth]{regional_blocked.png}
   \caption{Regional sites (Stage~1) by category, for each region they are
   unreachable from. A site unreachable from two regions appears in both.}
   \label{fig:regional}
 \end{figure}
 
-Recursive resolvers depend on the site's authoritative nameservers
-(Fig.~\ref{fig:flow}), so a site can refuse an entire region and look like a
-resolver failure. Stage~1 finds 25 regional sites (Fig.~\ref{fig:regional}).
+Recursive resolvers depend on the site's authoritative nameservers, so a site
+can refuse an entire region and look like a resolver failure. Stage~1 finds 25 regional sites (Fig.~\ref{fig:regional}).
 Their failures point upstream: 18 fail mostly with SERVFAIL, 4 with NODATA, and
 3 with a mangled IP, from all resolvers. None shows the error codes resolvers
 use when they block (\S\ref{sec:isp}--\ref{sec:google}).
@@ -143,35 +134,7 @@ from ``nearly all of the Core data centers and Edge Points of Presence'' in its
 network, and its published list of Public DNS locations includes Paris, Mumbai,
 Delhi, and Columbus, Ohio~\cite{googlednsfaq}.
 
-\subsection{Latency}\label{sec:latency}
-
-Public resolvers are as fast as, or faster than, the local ISP
-(Table~\ref{tab:latency}; distributions in Appendix~\ref{app:latency}). In
-Hyderabad and Paris, all three public resolvers beat the ISP at the median; in
-Ohio they are comparable (29.0--56.1\,ms against CenturyLink's 44.5\,ms). We
-compare Do53 only, since the ISPs offer no DoH. Hounsel et al., also measuring
-from AWS EC2 (including Ohio), likewise found Cloudflare's and Google's Do53
-faster than the local recursor~\cite[\S4.2]{hounsel2020doh}.
-
-\begin{table}[t]
-  \centering
-  \small
-  \setlength{\tabcolsep}{4pt}
-  \begin{tabular}{@{}lrrrr@{}}
-    \toprule
-    Median / p90 (ms) & Cloudflare & Google & Quad9 & ISP \\
-    \midrule
-    Ohio      & 38.5 / 321 & 56.1 / 200 & 29.0 / 185 & 44.5 / 195 \\
-    Hyderabad & 99.0 / 574 & 35.0 / 405 & 86.5 / 393 & 155.4 / 520 \\
-    Paris     & 22.7 / 177 & 29.5 / 127 & 21.4 / 165 & 68.2 / 188 \\
-    \bottomrule
-  \end{tabular}
-  \caption{Do53 response latency, about 1.9 million responses per (region,
-  resolver). ISPs: CenturyLink (Ohio), Vodafone (Hyderabad), Orange (Paris).}
-  \label{tab:latency}
-\end{table}
-
-\subsection{Implications for researchers and policymakers}\label{sec:researchers}
+\subsection{Research \& Policy Implications}\label{sec:researchers}
 
 A public resolver is not a location-independent baseline: from Paris, Google's
 answers carry French legal blocking orders (\S\ref{sec:google}). This affects
@@ -206,9 +169,14 @@ block next, and each carries its own blocks (Google's French orders, Quad9's
 threat list).
 
 The cost is small. A client can query in parallel and stop at the first usable
-address, so it waits about as long as the fastest resolver that answers
-(Table~\ref{tab:latency}); refusals return quickly, so a blocking resolver adds
-little delay. Waiting for several answers lets a client compare them and catch
+address, so it waits about as long as the fastest resolver that answers. At
+the median Do53 latency (about 1.9 million responses per region and resolver;
+Appendix~\ref{app:latency}), every public resolver beat the ISP in Hyderabad
+(35.0--99.0\,ms against Vodafone's 155.4\,ms) and Paris (21.4--29.5\,ms against
+Orange's 68.2\,ms), and in Ohio they were comparable (29.0--56.1\,ms against
+CenturyLink's 44.5\,ms), as Hounsel et al.\ also found from
+EC2~\cite[\S4.2]{hounsel2020doh}. Refusals return quickly, so a blocking
+resolver adds little delay. Waiting for several answers lets a client compare them and catch
 a wrong address (which we do not measure), at the cost of waiting for the
 slowest resolver, though still not sequentially. There are trade-offs: every
 lookup goes to three companies, which costs privacy; it bypasses filtering some

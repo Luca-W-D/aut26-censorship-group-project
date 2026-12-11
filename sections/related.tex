@@ -7,7 +7,7 @@ be correct, and were designed before public resolvers faced blocking orders. We
 review prior work by number of resolvers, number of collection machines, and
 assumptions about which answers are correct.
 
-\subsection{Many machines, each compared to a control}\label{sec:rel-control}
+\subsection{Many machines, one control}\label{sec:rel-control}
 
 OONI detects many kinds of interference, including DNS, from volunteer probes.
 Its older (now obsolete) DNS test compared ISPs' answers against a control
@@ -25,19 +25,13 @@ each other in each region, looking for differences rather than correctness.
 \subsection{One machine querying many resolvers}\label{sec:rel-one}
 
 Satellite queried millions of open resolvers from ``a single
-end-host''~\cite[\S1]{satellite}, building a domain--IP bipartite graph to
-separate CDNs from interference~\cite[\S2.4]{satellite}. Iris queried 6,020
+end-host''~\cite[\S1]{satellite}. Iris queried 6,020
 open resolvers in 151 countries and territories~\cite[\S4.1,
 Table~1]{Pearce17}, and contributed an ethics framework that protects
 non-study individuals~\cite[\S3.2]{Pearce17} and richer checks (HTTP content,
 TLS certificates, AS, PTR) designed to separate normal CDN and geographic
-variation from manipulation~\cite[\S3.4--3.5]{Pearce17}. Iris, however,
-excluded NXDOMAIN responses and filtered out errors (mostly timeouts and
-SERVFAIL)~\cite[\S4.3]{Pearce17}, exactly the failures we measure. Censored
-Planet adopted ``a synthesis of Satellite and Iris''~\cite[\S2]{censoredplanet-ccs20},
-operates it longitudinally and still collects~\cite{censoredplanet-dashboard},
-and in 2021 added detection of ``timeouts, NXDOMAIN,
-SERVFAIL''~\cite{censoredplanet-docs}.
+variation from manipulation~\cite[\S3.4--3.5]{Pearce17}. Censored Planet
+adopted ``a synthesis of Satellite and Iris''~\cite[\S2]{censoredplanet-ccs20}.
 
 \paragraph{One location sees one policy.} None of these varied where queries
 came from: Satellite ran from a single end-host, and Censored Planet queries
@@ -57,7 +51,7 @@ to authoritative servers that support it~\cite{googleecs,cloudflarefaq,quad9faq}
 We keep Iris's ethics but collect from several locations, leaving its richer
 checks to future work (\S\ref{sec:scope}).
 
-\subsection{Many machines querying public resolvers}\label{sec:rel-many}
+\subsection{Many machines, public resolvers}\label{sec:rel-many}
 
 Some platforms do collect from many locations: volunteers run OONI Probe in
 around 170 countries~\cite{oonitanzania}, and RIPE Atlas probes are ``hosted by
@@ -65,14 +59,10 @@ volunteers worldwide''~\cite{ripeatlas}. Neither queries several public
 resolvers from each location. OONI measures each probe's own resolver and
 queries a well-known public resolver (e.g., \texttt{8.8.8.8}) only as an
 extension~\cite{ooni-ts017}. RIPE Atlas can query any resolver from each
-probe~\cite{ripeatlasudm}, but does not appear to be used for resolver
-auditing, likely for two reasons. RIPE asks users not to ``probe sensitive
+probe~\cite{ripeatlasudm}, but RIPE asks users not to ``probe sensitive
 resources (for example, censored domains) that would put probe owners at
 risk''~\cite{apnic-atlas2026}, and by default caps a user at 100,000 results per
-day~\cite{ripeatlasudm}, far below our ${\sim}$3.3M. And much of its use is
-availability monitoring: on one sampled day, a cloud-status tracker sent over
-85,000 DNS and ping measurements to many resolvers, measuring responsiveness
-rather than response contents~\cite{apnic-atlas2026,cloudlookingglass}.
+day~\cite{ripeatlasudm}, far below our ${\sim}$3.3M.
 
 Two studies did query multiple resolvers from many locations, but neither
 compared resolvers with each other. ICLab judged a local and one public

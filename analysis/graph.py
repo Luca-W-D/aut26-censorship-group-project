@@ -178,8 +178,17 @@ def resolver_enforced_blocks(flagged: list[dict], types: dict[str, str]) -> None
     flagged_columns = {column for _region, column in counts}
     columns = [column for column in PUBLIC + ["isp"] if column in flagged_columns]
     no_flags = [LABEL[column] for column in PUBLIC if column not in flagged_columns]
-    fig, axes = plt.subplots(len(regions), len(columns), figsize=(7.0, 5.4), sharex=True, sharey=True,
-                             squeeze=False)
+    # each row lists only the categories flagged somewhere in that region
+    types_in_region = {}
+    for region in regions:
+        present = set()
+        for column in columns:
+            present.update(counts[(region, column)])
+        types_in_region[region] = [t for t in type_list if t in present]
+    row_heights = [len(types_in_region[region]) for region in regions]
+    fig_height = 1.6 + 0.13 * sum(row_heights)
+    fig, axes = plt.subplots(len(regions), len(columns), figsize=(7.0, fig_height), sharex=True, sharey="row",
+                             squeeze=False, gridspec_kw={"height_ratios": row_heights})
     for i, region in enumerate(regions):
         for j, column in enumerate(columns):
             if column == "isp":
@@ -188,9 +197,9 @@ def resolver_enforced_blocks(flagged: list[dict], types: dict[str, str]) -> None
             else:
                 name = LABEL[column]
             ax = axes[i][j]
-            draw_stacked_panel(ax, by_failure[(region, column)], type_list, biggest,
+            draw_stacked_panel(ax, by_failure[(region, column)], types_in_region[region], biggest,
                                f"{name} × {LABEL.get(region, region)}")
-    axes[0][0].invert_yaxis()                    # shared y axis: most common type at the top everywhere
+        axes[i][0].invert_yaxis()                # y axis shared within a row: most common type at the top
     title = "Consistent Resolver Failures"
     if no_flags:
         title += " (no flags: " + ", ".join(no_flags) + ")"
