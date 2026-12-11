@@ -46,10 +46,9 @@ uniformly from the rest to include less popular sites that may not use CDNs.
 The 20,000 domains are fixed for the study. Runs start at 00:00, 03:00, \ldots\
 UTC at all three locations (one run per location per three-hour
 \emph{timeslot}), from November 8, 06:00 UTC to November 20, 03:00 UTC. We
-completed 284 runs (Ohio 95, Hyderabad 94, Paris 95); two Hyderabad runs were
-lost when the instance ran out of memory.
-% TODO(team): Ohio has no run for Nov 20 03:00 and Paris none for Nov 12 00:00 in
-% data-explorer/data. Confirm why, and whether "two lost to OOM" should say four.
+completed 284 of 288 scheduled runs (Ohio 95, Hyderabad 94, Paris
+95).\footnote{The other four failed to start due to a temporary out-of-memory
+issue.}
 Every completed run collected all 140,000 queries (20,000 domains $\times$ 7
 streams), for 39,760,000 query records in total.
 

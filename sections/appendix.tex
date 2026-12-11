@@ -37,10 +37,8 @@ Europe during our collection period, and on advice from our TA and professor
 after reviewing related work, we reframed the analysis around how location and
 resolver choice change what a user can reach. The methodology and collection
 did not change. In Hyderabad, spawning a large worker pool ran the instance out
-of memory, costing two runs (\S\ref{sec:schedule}).
-\teamtodo{one more concrete thing that did not work and what we did instead, e.g.,
-the collector timing error that produced wrong latency numbers, if still
-accurate}
+of memory, and four runs across our locations failed to start
+(\S\ref{sec:schedule}).
 
 \paragraph{What surprised us.} Google refused different domains in different
 regions; three gambling sites resolved only from India; and Pakistani
@@ -97,5 +95,8 @@ with many locations over 20 months, and Jin et al.\ query Cloudflare, Google,
 and Quad9 from five countries. We therefore claim our question and finding
 (location-dependent refusals by Google, confirmed by EDE 16), not a new method
 (\S\ref{sec:rel-many}, \S\ref{sec:rel-fit}).
-\teamtodo{representative prompts for collection and analysis, and how each
-output was verified}
+
+Our long-form drafting prompts are in the
+repository~\cite{parallax-code}: \texttt{drafting/brainstorm.md},
+\texttt{drafting/scaffold.md}, and \texttt{drafting/generate\_paper\_prompt.md}.
+

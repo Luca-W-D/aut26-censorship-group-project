@@ -201,10 +201,12 @@ def resolver_enforced_blocks(flagged: list[dict], types: dict[str, str]) -> None
     for failure, color in FAILURE_COLOR.items():
         if failure in failures_present:
             handles.append(plt.Rectangle((0, 0), 1, 1, color=color, label=FAILURE_LABEL[failure]))
+    fig.supxlabel("Number of flags (flagged sites)", fontsize=8, color=INK)
+    fig.supylabel("Site category", fontsize=8, color=INK)
     fig.tight_layout(h_pad=1.0, w_pad=1.0)
     fig.legend(handles=handles, title="Dominant Failure", loc="upper center", ncol=3,
                frameon=False, fontsize=7, title_fontproperties={"size": 7, "weight": "medium"},
-               bbox_to_anchor=(0.5, 0.0))
+               bbox_to_anchor=(0.5, -0.02))
     save(fig, "resolver_enforced_blocks.png")
 
 
@@ -224,6 +226,8 @@ def regional_blocked(regional: list[dict], types: dict[str, str]) -> None:
         ax = axes[0][j]
         draw_panel(ax, counts[region], type_list, biggest, LABEL.get(region, region))
     axes[0][0].invert_yaxis()
+    fig.supxlabel("Number of regional sites unreachable from the region", fontsize=8, color=INK)
+    fig.supylabel("Site category", fontsize=8, color=INK)
     fig.tight_layout(w_pad=0.4)
     save(fig, "regional_blocked.png")
 
