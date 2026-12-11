@@ -85,5 +85,17 @@ citations and layout; we revised every section. Every number comes from
 re-query, which we ran and verified manually. Claims checked only in chat were
 dropped until code computed them (Appendix~\ref{app:reflection}).
 
-\paragraph{Prompts.} \teamtodo{representative prompts for collection, analysis, and
-writing, and how each output was verified}
+\paragraph{Prompts.} A representative prompt from checking our related work
+(Luke), quoted with typos fixed: ``Other studies measured public resolvers from
+multiple locations (ICLab, Anderson, Jin). Do these methodologies overlap with
+ours in such a way that we shouldn't claim our approach is novel?'' Claude's
+first answer understated the overlap: it missed that Jin et al.\ compare
+thousands of encrypted resolvers' policies by provider, and that ICLab reports
+censorship by public resolvers. After we pushed back, it read each paper in
+full and concluded that our methods are not new: ICLab pairs a public resolver
+with many locations over 20 months, and Jin et al.\ query Cloudflare, Google,
+and Quad9 from five countries. We therefore claim our question and finding
+(location-dependent refusals by Google, confirmed by EDE 16), not a new method
+(\S\ref{sec:rel-many}, \S\ref{sec:rel-fit}).
+\teamtodo{representative prompts for collection and analysis, and how each
+output was verified}
