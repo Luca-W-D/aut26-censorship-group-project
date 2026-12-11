@@ -39,7 +39,7 @@ P1: Whoever answers a DNS query decides what is reachable
 P2: Resolvers get it wrong, by accident and on purpose; switching resolvers is the classic workaround
  - Brazil 2011: hijacked DNS servers resolved santander.com.br to a phishing site [zscalerbrazil]
  - Indian ISPs block deliberately via DNS (NXDOMAIN, bogus IPs), among other methods [singh2020india]
- - When the block lives in the ISP's resolver, users route around it: in 2010s Turkey, "8.8.8.8" was spray-painted on walls [feamsterfiltered, p. 38]. The public resolver became the escape hatch, as people assume they're trustworthy (cite paper)
+ - When the block lives in the ISP's resolver, users route around it by switching to a public one: in 2010s Turkey, "8.8.8.8" was spray-painted on walls [feamsterfiltered, p. 38]. The public resolver became the trusted alternative to the ISP, enough that Turkish ISPs then intercepted traffic to Google's resolver to restore the block [anderson2014]
 
 P3: This source of truth is now under pressure
  - European rights holders and courts now demand that public resolvers block sports-streaming sites
@@ -77,7 +77,6 @@ P2: Satellite and Iris
  - Satellite queried ~280,000 open resolvers from one host, using domain–IP bipartite graphs to separate CDNs from manipulation [satellite §1, §5]
  - Iris queried 6,020 open resolvers in 151 countries [Pearce17 Table 1], and contributed (i) an ethics framework protecting resolver operators and avoiding volunteers [Pearce17 §1, §3.2] (we adopt it, → §5.1), and (ii) richer checks (HTTP content, TLS certificates, AS) [Pearce17 §3.5]
  - These richer checks are valuable since they separate nominal cases like geographic routing and CDN roundrobining from genuine DNS manipulation. This is a much more rigorous approach than the former group, who cite their own inability to acount for these cases. We'd like to employ this methodology in the future
- - ICLab estimated 83.8% of Satellite-Iris's "censored" responses may be false positives from its fallback to a single control resolver [iclab §VII]
  - Censored Planet adopted "a synthesis of Satellite and Iris" [censoredplanet-ccs20] and still collects [censoredplanet-dashboard]
 
 P3: The gap: one location sees one policy
@@ -110,6 +109,7 @@ P1:
  - Goal: measure the most blatant manipulation: does a resolver fail to return a usable IP?
  - Why not Iris's richer checks (TLS, HTTP content, AS, PTR): they need more time to validate technically and ethically. Blatant failures give a lower bound that justifies follow-up (this is the single statement of scope; §4 and §5.2 L1 refer back)
  - Design: every (collection location, resolver) pair queries the same domains at the same UTC moments, so differences come from resolver and location, not timing
+ - Repetition: every query repeats every 3 hours for 12 days (95 timeslots), the repeated measurement Iris names as its next step ("our next step is to operationalize such measurements to facilitate longitudinal analysis" [Pearce17 §6]). Stages 2–3 (§3.6) score a resolver by the fraction of timeslots it answers, not by a single lookup, so a one-off DNS change cannot produce a flag
 
 ## 3.2 Collection locations and resolvers
 P2:
@@ -188,7 +188,7 @@ P4:
  - Cloudflare: 0 flags in every region (it fails only on the regional sites, which §4.1 attributes to the sites)
  - Quad9: mostly the same threat-list NXDOMAINs everywhere: Ohio 23, Hyderabad 27, Paris 22 flags; 21 domains are flagged in all three regions, always NXDOMAIN (in Ohio: 13 malicious, 6 pornography)
  - Exception: 4 sites (incl. rr.com, twc.com) fail only from Hyderabad, with SERVFAIL, not NXDOMAIN: likely infrastructure trouble, not policy; but Quad9 users in India still reach fewer sites
- - Quad9 in Paris looks like Quad9 everywhere else, even though the French penalty ruling and its planned withdrawal (§1) came during our window
+ - Quad9 in Paris looks like Quad9 everywhere else, even though the French penalty ruling and its planned withdrawal came during our window [cloudflarequad9france] (§1)
  - [optional figure: drafting/figures/quad9_consistent_vs_local.png — recommend replacing with the two sentences above]
 
 ## 4.4 Google: refusals that depend on location
@@ -289,6 +289,6 @@ E. AI usage
 # Space: if we run over 6 pages (in order of least loss)
 1. Cut Fig. 1 (resolver_flow) → one sentence in §4.1 P1
 2. Cut google-datacenter-locations figure (already proposed) and pipeline.png (already proposed)
-3. Drop the ICLab 83.8% sentence and the Cloud Looking Glass example from §2
+3. Drop the Cloud Looking Glass example from §2
 4. Fold Table 2 into two sentences (keep medians only) since Fig. B1 has the distributions
 5. Use run-in paragraph headings instead of subsection headings in §5 (saves heading space only)
