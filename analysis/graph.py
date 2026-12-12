@@ -249,9 +249,14 @@ def regional_blocked(regional: list[dict], types: dict[str, str]) -> None:
         ax = axes[0][j]
         draw_panel(ax, counts[region], type_list, biggest, LABEL.get(region, region))
     axes[0][0].invert_yaxis()
-    fig.supxlabel("Number of regional sites in each region that are inaccessible", **AXIS_LABEL)
     fig.supylabel("Site category", **AXIS_LABEL)
     fig.tight_layout(w_pad=0.4)
+    # x label just under the panels, centered across them
+    left = axes[0][0].get_position().x0
+    right = axes[0][-1].get_position().x1
+    bottom = axes[0][0].get_position().y0
+    fig.text((left + right) / 2, bottom - 0.03, "Number of regional sites in each region that are inaccessible",
+             ha="center", va="top", fontsize=8, color=INK)
     save(fig, "regional_blocked.png")
 
 

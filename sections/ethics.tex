@@ -19,25 +19,25 @@ measurement~\cite[\S3.2]{Pearce17}, and we followed its considerations:
     caching, a site's authoritative server receives at most 21 queries per
     timeslot.
   \item ISP resolver addresses come from public documentation, forums,
-    specifications, or explicit hostnames, though they may not be intended for
-    non-customers. Under Iris's principle of justice~\cite[\S3.2]{Pearce17},
+    specifications, or explicit hostnames. Though they may not be intended for
+    non-customers, we apply Iris's principle of justice~\cite[\S3.2]{Pearce17}:
     those who bear a study's risk should
-    benefit from it: these are the resolvers blocking orders target, and our
+    benefit from it. We believe this applies, as these resolvers are the target of blocking orders, and our
     results can inform that policy.
   \item We never contacted the measured sites and coded their categories
-    without visiting them, at some cost to label accuracy.
+    without visiting them, for the well-being of the research team, at some cost to label accuracy.
 \end{enumerate}
 
 \subsection{Limitations}\label{sec:limitations}
 
 \begin{enumerate}[label=L\arabic*.]
-  \item We detect only blatant failures (\S\ref{sec:scope}); a block page
+  \item We detect only blatant failures (\S\ref{sec:scope}), e.g., a block page
     hosted on an ISP's own network passes our check. Our counts are thus a
     lower bound justifying follow-up studies; this study is a proof of concept.
   \item AWS hosts are not residential customers, and we query ISP resolvers
     from outside their networks. A follow-up study should use more representative
     collection locations and resolvers.
-  \item We audited 20,000 Tranco domains, and a 2025 censorship-vendor leak showed
+  \item We audited 20,000 Tranco domains, but a 2025 censorship-vendor leak showed
     that Tranco and Citizen Lab lists miss most censored
     domains~\cite[p.~199]{feamsterfiltered}, so we likely undercount.
 \end{enumerate}

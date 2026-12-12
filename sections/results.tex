@@ -5,7 +5,7 @@ in \S\ref{sec:stages}. Although we measure only blatant failures
 (\S\ref{sec:scope}), we find deliberate blocking at ISPs and at public
 resolvers, and regional differences at both.
 
-\subsection{Changes from our proposal}\label{sec:changes}
+\subsection{Changes from Our Proposal}\label{sec:changes}
 
 We originally designed our methodology to measure how reliable DNS answers are
 over time and across resolvers. Our TA and professor pointed out that the same
@@ -14,7 +14,7 @@ resolvers in Europe, and our related-work review then showed a gap in how prior
 work measured public resolvers (\S\ref{sec:rel-fit}). We reframed our analysis
 around that gap over the quarter; the data and methodology did not change.
 
-\subsection{Sites that block regions themselves}\label{sec:regional}
+\subsection{Sites That Block Regions Themselves}\label{sec:regional}
 
 \begin{figure}[t]
   \centering
@@ -44,7 +44,7 @@ We did not find prior work commenting on this hypothetical DNS manipulation
 by individual site owners. Follow-up research could confirm and audit this
 phenomenon with additional, internationally distributed measurement machines.
 
-\subsection{ISP blocks}\label{sec:isp}
+\subsection{ISP Blocks}\label{sec:isp}
 
 \begin{figure*}[t]
   \centering
@@ -72,7 +72,7 @@ We flagged no instances of manipulation by Cloudflare in any region: it fails on
 which \S\ref{sec:regional} attributes to the sites. Quad9 returns mostly the
 same threat-list NXDOMAINs everywhere: 23 flags in Ohio, 27 in Hyderabad, and
 22 in Paris. Twenty-one domains are flagged in all three regions, always with
-NXDOMAIN (in Ohio, 13 malicious and 6 pornography). The exception is 4 sites, including
+NXDOMAIN (in Ohio, 13 malicious and 6 pornography). The exceptions are 4 sites, including
 \texttt{rr.com} and \texttt{twc.com}, that fail only from Hyderabad, with
 SERVFAIL rather than NXDOMAIN. This likely reflects infrastructure trouble
 rather than policy, but Quad9 users in India still reach fewer sites. Quad9 in
@@ -80,7 +80,7 @@ Paris looks like Quad9 everywhere else: during our window it was still serving
 France under the October 21 ruling, which it said it would not obey, ahead of
 its November 24 withdrawal~\cite{quad9aurevoir}.
 
-\subsection{Google: refusals that depend on location}\label{sec:google}
+\subsection{Google: Refusals That Depend on Location}\label{sec:google}
 
 We flagged 15 Google DNS manipulations in Paris: 14 REFUSED (5 pornography, 4 news, 3 Russian
 government, and 2 streaming) and one SERVFAIL for \texttt{gst.gov.in}, an Indian
@@ -153,7 +153,7 @@ Google Public DNS servers among its four controls~\cite[\S4.1]{Pearce17}. One co
 anycast instance's policy (\S\ref{sec:rel-one}), so Iris-style tooling should
 run from many locations. Tools should also record Extended DNS Errors: they
 separate a legal block (EDE 16 with a Lumen notice) from a broken nameserver,
-and gave us an operator-supplied explanation for every Google refusal in Paris,
+and they gave us an operator-supplied explanation for every Google refusal in Paris,
 which we cross-checked against Lumen. For policymakers and courts, the same
 French orders appear at Google and Orange but not Cloudflare, from the same
 host, in three different forms (Table~\ref{tab:lumen}): how an order is carried
@@ -162,7 +162,7 @@ out depends on the resolver, and EDE and Lumen make that visible.
 \subsection{User Implications}\label{sec:users}
 
 Switching to a different public resolver is unlikely to remain a reliable
-defense. Some public resolvers are complying with blocking orders, as Google
+defense for end users against DNS manipulation. Some public resolvers are complying with blocking orders, as Google
 does in Paris (\S\ref{sec:google}); others are being sued heavily, possibly
 unsustainably so: Quad9, facing daily penalties, is withdrawing from France,
 and OpenDNS has already left~\cite{quad9aurevoir,cloudflarequad9france}. The
@@ -171,24 +171,23 @@ resolver staying unblocked. Fortunately, however, our dataset shows that blocks 
 uniform across resolvers (Table~\ref{tab:lumen}). Google and Cloudflare, both
 facing the same French lawsuits, did not block the same domains: Cloudflare
 answered all 14 domains Google refused in Paris. In fact, no public resolver
-rejected a domain that another public resolver rejected in the same region,
-and for every site an ISP blocked, at least two public resolvers answered.
+rejected a domain that another public resolver rejected in the same region.
 Even Orange, a French ISP that complied with most court-ordered blocks, failed
 to block two streaming sites that Google did. Seemingly, even compliant ISPs may
 occasionally misconfigure their restrictions, letting some translations slip
 through to users. Users may therefore start querying multiple resolvers to
 reliably resolve censored domains.
 
-Users can send DNS requests to multiple resolvers with no delay by sending
+Users can send DNS requests to multiple resolvers without delay by querying
 them in parallel. Note that the public resolvers have roughly comparable
 response times, often less than the ISP resolver's latency (median Do53
 latency of 21.4--29.5\,ms against Orange's 68.2\,ms in Paris and
 35.0--99.0\,ms against Vodafone's 155.4\,ms in Hyderabad, and comparable in
 Ohio; Appendix~\ref{app:latency}). Therefore, in the time a user would normally
 wait for their ISP's DNS response, they could have parallel responses from
-multiple public resolvers. While there is a privacy cost to increasing
-responses---more companies see the domains a user requests---it does make
-users' DNS more resilient. For more resiliency long term, a user could
+multiple public resolvers. While there is a privacy cost to querying more
+resolvers---more companies see the domains a user requests---it does make
+users' DNS more resilient. For more resilience in the long term, a user could
 perform checks similar to Iris's (\S\ref{sec:scope}): they could query all
 received IP addresses for HTTP content, TLS certificates, and ASes to check for
 manipulation.

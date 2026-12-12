@@ -1,13 +1,12 @@
 \section{Related Work}\label{sec:related}
 
-Prior DNS measurement generally sent queries from one machine to many
-international resolvers, or from many machines, each to its local resolver.
-Other methodologies judged the accuracy of DNS responses against an
-``uncensored'' control response, likely because public resolvers had not yet
-faced blocking orders. We review prior work based on the number of collection
-machines, contacted DNS resolvers, and assumptions about DNS accuracy.
+Prior DNS measurement generally queried either many resolvers from one machine
+or local resolvers from many machines. Other methodologies judged the accuracy
+of DNS responses against an ``uncensored'' control response, often from public
+resolvers that had not yet faced blocking orders. We review prior work based on the
+number of collection machines, contacted DNS resolvers, and assumptions about DNS accuracy.
 
-\subsection{Many machines, one control resolver}\label{sec:rel-control}
+\subsection{Many Machines, One Control Resolver}\label{sec:rel-control}
 
 OONI detects many kinds of interference, including DNS, from volunteer probes,
 and traditionally tests each probe's answers against the response from
@@ -15,17 +14,18 @@ Google's \texttt{8.8.8.8}~\cite{ooni-dnspage}. ICLab records answers from both t
 and a public resolver, and compares them with the same queries from a control
 node in a US academic network~\cite[\S III-D, \S III-E]{iclab}. Both methodologies check
 for a local resolver manipulating DNS responses away from a ``correct'' IP, and
-both judge answers against a trusted control. We instead compare several resolvers against each other in each
-region, looking for differences rather than correctness.
+both use a trusted control as the source of truth. We instead compare several resolvers
+against each other in each region, looking for differences rather than correctness.
 
-\subsection{One machine querying many resolvers}\label{sec:rel-one}
+\subsection{One Machine Querying Many Resolvers}\label{sec:rel-one}
 
 Satellite queried millions of open resolvers from ``a single
 end-host''~\cite[\S1]{satellite}. Iris queried 6,020
 open resolvers in 151 countries and territories~\cite[\S4.1,
-Table~1]{Pearce17}, and contributed an ethics framework that protects
-non-study individuals~\cite[\S3.2]{Pearce17} and richer tests to separate normal CDN and geographic
-variation from manipulation~\cite[\S3.4--3.5]{Pearce17}. Censored Planet
+Table~1]{Pearce17}, and contributed richer tests to separate normal CDN and
+geographic variation from manipulation~\cite[\S3.4--3.5]{Pearce17}, as well
+as an ethics framework that protects non-study individuals~\cite[\S3.2]{Pearce17}.
+Censored Planet
 adopted ``a synthesis of Satellite and Iris''~\cite[\S2]{censoredplanet-ccs20}.
 These studies, notably, ran from a single location: Satellite ran from a single end-host, and Censored Planet queries
 ``from a measurement machine at the University of
@@ -45,7 +45,7 @@ ECS~\cite{googleecs}.
 We keep Iris's ethics but collect from several locations, leaving its richer
 tests (AS, certificate comparisons) to future work (\S\ref{sec:scope}).
 
-\subsection{Many machines, public resolvers}\label{sec:rel-many}
+\subsection{Many Machines, Public Resolvers}\label{sec:rel-many}
 
 OONI~\cite[\S VII-C]{iclab} and RIPE Atlas~\cite{apnic-atlas2026} do collect
 from many locations, through volunteer-run probes. Neither queries several public
@@ -55,7 +55,7 @@ extension~\cite{ooni-ts017}. RIPE Atlas can query any resolver from each
 probe~\cite{ripeatlasudm}, but RIPE asks users not to ``probe sensitive
 resources (for example, censored domains) that would put probe owners at
 risk''~\cite{apnic-atlas2026}, and by default caps a user at 100,000 results per
-day~\cite{ripeatlasudm}, far below our ${\sim}$3.3M.
+day~\cite{ripeatlasudm}, far below our ${\approx}$3.3M.
 
 Two studies did query multiple resolvers from many locations, but neither
 compared resolvers with each other. ICLab judged a local and one public
@@ -66,7 +66,7 @@ Google's, and Quad9's resolvers over DoT and DoH from five countries,
 asserting (without reporting how this was checked) that they ``do not perform
 DNS manipulation''~\cite[\S4.3.1--4.3.2]{jin2021}.
 
-\subsection{Where we fit}\label{sec:rel-fit}
+\subsection{Where We Fit}\label{sec:rel-fit}
 
 We query a few popular public resolvers (Google, Quad9, Cloudflare) and one local ISP from several
 international collection locations, after courts began ordering public resolvers to

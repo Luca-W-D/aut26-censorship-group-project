@@ -2,39 +2,39 @@
 
 \paragraph{What did not work.} Our collector ran out of memory when spawning
 many worker threads, and four runs failed to start (\S\ref{sec:schedule}); we
-fixed the collector and collection continued. We originally considered
+fixed the collector and collection continued. Also, we originally considered
 analyzing whether the returned IPs were ``correct'' before understanding the
-complexity of Iris's and ICLab's work on this front (\S\ref{sec:related}),
-and instead invested more time in our resolver-differences analysis.
+complexity of Iris's and ICLab's work on this topic (\S\ref{sec:related}); instead,
+we invested more time in our resolver-differences analysis.
 
-\paragraph{What surprised us.} Google refused different domains in different
+\paragraph{What surprised us.} In descending order, we were most surprised that: Google refused different domains in different
 regions; three gambling sites resolved only from India; and Pakistani
-government sites blocked queries from India but not from the United States or
+government sites blocked queries from India but \emph{not} from the United States or
 France.
 
 \paragraph{Auditing AI output at scale.} Over the quarter, claims about our
 sources were written by Riya, Luke, Luca, and automated tools. To audit them
 all, we made every citation reference not just a paper but a section within a
 paper: we had Claude return to each source and add a pinpoint (e.g.,
-\cite[\S4.3]{Pearce17}). With these specific citations, we could more quickly
+\cite[\S4.3]{Pearce17}). With these more specific citations, we could quickly
 find the cited text ourselves to verify the claims that had aggregated over 10
 weeks of research (prompts in \S\ref{sec:ai}). This caught,
-for example, a sentence crediting Jin et al.\ with \emph{finding} no
-manipulation by Cloudflare, Google, or Quad9; the paper asserts this without
+for example, a sentence crediting Jin et al.\ with ``finding'' no
+manipulation by Cloudflare, Google, or Quad9: the original paper asserts this without
 reporting a method or data~\cite[\S4.3.1]{jin2021}, so we rewrote it
-(\S\ref{sec:rel-many}). We audited claims about our own data against code or a
-re-query: Google's 14 Paris refusals all returned EDE 16 and a Lumen notice
+to highlight the lack of evidence (\S\ref{sec:rel-many}). We audited claims about our own data against code and
+manual queries: Google's 14 Paris refusals, for example, all returned EDE 16 and a Lumen notice
 when re-queried with \texttt{dig}, and a chat claim that no two public
 resolvers share a failure was used only once \texttt{analyze.py} confirmed it
 (\texttt{find\_shared\_public\_flags}: 0 such pairs).
 
-\section{AI usage}\label{sec:ai}
+\section{AI Usage}\label{sec:ai}
 
 We used Claude Code (Anthropic) for collection code, analysis, and drafting.
 
 \paragraph{Collection.} From our specification, the AI drafted the collector,
 the EC2 setup script, the rate-test script, and the data explorer. We reviewed
-the code and caught issues such as a scheduling comparison and per-domain HTTPS
+the code and caught issues including a scheduling comparison and per-domain HTTPS
 handshakes. We ran every collection command on EC2 ourselves, only after
 manual verification.
 
@@ -45,7 +45,7 @@ sensitivity sweeps. We reviewed the code line by line, and we hand-coded all
 site categories.
 
 \paragraph{Writing.} The AI turned our outline into a LaTeX draft and handled
-citations and layout; we revised every section. Every number comes from
+citations and layout; we revised every section multiple times. Every number comes from
 \texttt{analyze.py} or \texttt{graph.py}, except the post-collection EDE
 re-query, which we ran and verified manually. Claims checked only in chat were
 dropped until code computed them (\S\ref{sec:reflection}).
@@ -59,12 +59,12 @@ Our long-form drafting prompts are in the
 repository~\cite{parallax-code}: \texttt{drafting/brainstorm.md},
 \texttt{drafting/scaffold.md}, and \texttt{drafting/generate\_paper\_prompt.md}.
 
-\section{Team roles}\label{sec:roles}
+\section{Team Roles}\label{sec:roles}
 
 All three authors took part in the analysis that followed initial data
 collection and jointly developed the interpretation of our results. We
 divided the paper by section, and individual contributions were as follows.
 \textbf{Riya Singh}: the abstract and the presentation of our results.
 \textbf{Luke Jimenez}: related literature and the historical context of our
-methodology. \textbf{Luca Dovichi}: methodology design execution, initial
+methodology. \textbf{Luca Dovichi}: methodology design and execution, initial
 analysis, and overall paper structure.

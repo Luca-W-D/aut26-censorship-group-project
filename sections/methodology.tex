@@ -1,10 +1,10 @@
 \section{Methodology}\label{sec:methodology}
 
-\subsection{Scope and design}\label{sec:scope}
+\subsection{Scope and Design}\label{sec:scope}
 
-We measure the most blatant DNS manipulation: one resolver failing to provide
-a DNS translation. Iris's richer tests (AS, TLS certificates,
-etc.~\cite[\S3.4--3.5]{Pearce17}), which can measure more sophisticated
+We measure the most blatant form of DNS manipulation: a resolver failing to provide
+a DNS translation for a valid domain. Iris's richer tests (AS, TLS certificates,
+etc.~\cite[\S3.4--3.5]{Pearce17}), which can identify more sophisticated
 manipulation like an ISP-hosted block page, would need more time to validate,
 technically and ethically. Instead, we measure blatant failures to demonstrate
 censorship and justify follow-up research.
@@ -13,30 +13,29 @@ Every collection location queries each resolver for the same domains at the same
 moments, so differences come from the resolver and location, not timing. Every
 query repeats every three hours for 12 days, allowing us to identify patterns
 where a resolver habitually fails to answer (compared to a one-off query, which
-can overrepresent transient failures). At a high level, we flag instances where
-a resolver returns a broken response repeatedly (${>}90\%$) despite its
-regional peers returning a healthy response (\S\ref{sec:stages}).
+can overrepresent transient failures). At a high level, our methodology flags instances of
+a resolver repeatedly returning a broken DNS response (${>}90\%$) despite its
+peers returning a healthy response (\S\ref{sec:stages}).
 
-\subsection{Collection locations and resolvers}\label{sec:locations}
+\subsection{Collection Locations and Resolvers}\label{sec:locations}
 
 We collect from AWS EC2 instances in Ohio\footnote{Labeled \texttt{chicago} in
-the dataset.}, Hyderabad, and Paris. Datacenter hosts avoid relying on
-volunteers (\S\ref{sec:ethics}) and are reproducible. From every location we
+the dataset.}, Hyderabad, and Paris. Using datacenter hosts avoids relying on
+volunteers (\S\ref{sec:ethics}) and is reproducible. From every location we
 query three public resolvers, Cloudflare (\texttt{1.1.1.1}), Google
 (\texttt{8.8.8.8}), and Quad9 (\texttt{9.9.9.9}, its default malware-blocking
 service, which blocks domains on its threat-intelligence
 list~\cite{quad9services}), over both traditional DNS on port 53 (Do53) and DNS
 over HTTPS (DoH). Each location also queries
 one local ISP resolver over Do53 only, since none offers DoH: CenturyLink/Lumen
-in Ohio, Vodafone Vi in Hyderabad, and Orange in Paris, with addresses taken from public documentation (\S\ref{sec:ethics}). This gives 12
-(location, resolver) pairs.
+in Ohio, Vodafone in Hyderabad, and Orange in Paris, with addresses taken from public documentation (\S\ref{sec:ethics}).
 
 We allow public resolvers to \emph{answer} over either DoH or Do53 to protect
 against on-path interference, although such interference is unlikely given
-most peer directly with the AWS datacenter networks (rather than transiting a
+that most public resolvers peer directly with the AWS datacenter networks (rather than transiting a
 local ISP).
 
-\subsection{Domains and schedule}\label{sec:schedule}
+\subsection{Domains and Schedule}\label{sec:schedule}
 
 We use a custom-defined sample from the Tranco top-1M
 list~\cite{lepochat2019tranco} as it was generated on November 5, 2026. The
@@ -57,18 +56,18 @@ The collector is written in Python with \texttt{dnspython} and
 \texttt{httpx} and requests A records only. Do53 queries use UDP
 and are retried over TCP if truncated; DoH reuses one HTTP/2 connection per
 resolver per run, avoiding repeated handshakes and excess load on the
-resolvers. Each query has a 5\,s timeout and no retries, with at most 50
+resolvers. Each query has a 5\,s timeout and no retries on timeouts or errors, with at most 50
 queries in flight per stream and a one-hour cap per run (although this cap was never reached). A
 leaky-bucket limiter ensures that queries are distributed smoothly rather than
 sent in bursts. We enforced 100\,qps per public resolver per transport and
-10\,qps per ISP resolver, justified in our ethics design (\S\ref{sec:ethics}). For each query we record the timestamp, resolver,
+10\,qps per ISP resolver, explained in our ethics design (\S\ref{sec:ethics}). For each query we record the timestamp, resolver,
 transport, domain, response code (rcode), returned addresses, CNAME chain,
-minimum TTL, latency, and any error. We then aggregated the runs from all
-collection locations into a single dataset file. Our dataset is publicly
+minimum TTL, latency, and any error. At the end of the 12-day collection period, we aggregated the runs from all
+AWS hosts into a single dataset file. Our dataset is publicly
 available~\cite{parallax-data}, as is our code for the collection and
 analysis~\cite{parallax-code}.
 
-\subsection{Outcome classification}\label{sec:outcomes}
+\subsection{Outcome Classification}\label{sec:outcomes}
 
 Each query is assigned one outcome: \emph{ip} (at least one public IPv4
 address); \emph{mangled IP} (only loopback, private, unspecified, or
@@ -77,14 +76,14 @@ NXDOMAIN; REFUSED; SERVFAIL; NODATA (no A record, but no error); another rcode
 (FORMERR, NOTIMP); timeout; or transport error. We group failures into two families:
 explicit failures and mangled IPs.
 
-\subsection{Analysis stages}\label{sec:stages}
+\subsection{Analysis Stages}\label{sec:stages}
 
 \begin{description}
   \item[Stage 1, regional sites.] A site is \emph{DNS-accessible} in a region
     in a timeslot if at least one of the region's resolvers answers. A site is
     \emph{regional} if it is accessible in ${\geq}90\%$ of timeslots in one
     region and ${<}50\%$ in another. As discussed in \S\ref{sec:regional}, these sites exhibit special
-    behavior and are ignored by Stages~2--3.
+    behavior (seemingly refusing DNS requests from a region) and are ignored by Stages~2--3.
   \item[Stage 2, unreliable DNS.] A site is \emph{resolvable} in a region and
     timeslot if at least two of the region's four resolvers answer. We drop
     (region, site) pairs resolvable in ${<}75\%$ of timeslots, a deliberately
@@ -94,7 +93,7 @@ explicit failures and mangled IPs.
     it translates a domain in ${<}10\%$ of the timeslots where the site was
     resolvable by its peers, recording the dominant failure it reports. This
     is a habitual failure where a resolver unintentionally or intentionally
-    cannot translate a healthy domain.
+    cannot translate a healthy domain name.
 \end{description}
 
 The thresholds are robust. Any Stage~1 threshold from 15\% to 80\% yields
