@@ -32,12 +32,12 @@ measurement~\cite[\S3.2]{Pearce17}, and we followed its considerations:
 
 \begin{enumerate}[label=L\arabic*.]
   \item We detect only blatant failures (\S\ref{sec:scope}); a block page
-    hosted on an ISP's own network passes our check. Our counts are a lower
-    bound, and the study a proof of concept.
+    hosted on an ISP's own network passes our check. Our counts are thus a
+    lower bound justifying follow-up studies; this study is a proof of concept.
   \item AWS hosts are not residential customers, and we query ISP resolvers
-    from outside their networks. A follow-up study can use more representative
+    from outside their networks. A follow-up study should use more representative
     collection locations and resolvers.
-  \item We use 20,000 Tranco domains, and a 2025 censorship-vendor leak showed
+  \item We audited 20,000 Tranco domains, and a 2025 censorship-vendor leak showed
     that Tranco and Citizen Lab lists miss most censored
     domains~\cite[p.~199]{feamsterfiltered}, so we likely undercount.
 \end{enumerate}

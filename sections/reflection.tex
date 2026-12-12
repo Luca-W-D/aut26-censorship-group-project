@@ -11,10 +11,11 @@ France.
 
 \paragraph{Auditing AI output at scale.} Over the quarter, claims about our
 sources were written by Riya, Luke, Luca, and automated tools. To audit them
-all, we made every citation section-level rather than paper-level: we had
-Claude return to each source and add a pinpoint (e.g.,
-\cite[\S4.3]{Pearce17}), so we could quickly load the source, find the cited
-text ourselves, and verify the claim (prompts in \S\ref{sec:ai}). This caught,
+all, we made every citation reference not just a paper but a section within a
+paper: we had Claude return to each source and add a pinpoint (e.g.,
+\cite[\S4.3]{Pearce17}). With these specific citations, we could more quickly
+find the cited text ourselves to verify the claims that had aggregated over 10
+weeks of research (prompts in \S\ref{sec:ai}). This caught,
 for example, a sentence crediting Jin et al.\ with \emph{finding} no
 manipulation by Cloudflare, Google, or Quad9; the paper asserts this without
 reporting a method or data~\cite[\S4.3.1]{jin2021}, so we rewrote it

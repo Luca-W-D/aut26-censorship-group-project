@@ -64,10 +64,21 @@ FAILURE_LABEL = {
     "other_rcode": "Other",
 }
 INK, INK2, GRID = "#0b0b0b", "#52514e", "#e4e3df"
+
+
+# Figures are drawn at (about) the width they print at, so these sizes are the printed sizes. The paper's
+# body and captions are 10pt: figure titles are 10pt bold and axis labels 10pt, panel titles 9pt semibold,
+# tick labels and legends 8pt, bar counts 7pt.
+TITLE = {"fontsize": 10, "fontweight": "bold", "color": INK}
+AXIS_LABEL = {"fontsize": 10, "color": INK}
+COUNT_SIZE = 7
 plt.rcParams.update({
-    "font.family": "serif", "font.serif": ["Times", "Times New Roman", "STIXGeneral", "DejaVu Serif"],
-    "mathtext.fontset": "stix", "font.size": 8, "axes.titlesize": 8, "axes.labelsize": 8,
-    "xtick.labelsize": 7, "ytick.labelsize": 7,
+    "font.family": "serif",
+    "font.serif": ["Linux Libertine O", "Times", "Times New Roman", "STIXGeneral", "DejaVu Serif"],
+    "mathtext.fontset": "custom", "mathtext.rm": "Linux Libertine O", "mathtext.it": "Linux Libertine O:italic",
+    "mathtext.bf": "Linux Libertine O:bold", "font.size": 8, "axes.titlesize": 9, "axes.titleweight": "semibold",
+    "axes.labelsize": 10, "xtick.labelsize": 8, "ytick.labelsize": 8, "legend.fontsize": 8,
+    "legend.title_fontsize": 8,
     "axes.linewidth": 0.5, "axes.edgecolor": GRID, "axes.labelcolor": INK, "xtick.color": INK2,
     "ytick.color": INK2, "xtick.major.size": 0, "ytick.major.size": 0, "grid.linewidth": 0.4,
     "grid.color": GRID, "axes.spines.top": False, "axes.spines.right": False,
@@ -117,13 +128,13 @@ def draw_panel(ax, c: Counter, type_list: list[str], biggest: int, title: str) -
     ax.barh(ys, values, height=0.7, color=BAR, zorder=2)
     for y, v in zip(ys, values):
         if v:
-            ax.text(v + biggest * 0.015, y, str(v), va="center", ha="left", fontsize=6, color=INK2)
+            ax.text(v + biggest * 0.015, y, str(v), va="center", ha="left", fontsize=COUNT_SIZE, color=INK2)
     n = sum(values)
     ax.set_title(title, color=INK)
     ax.set_yticks(ys, type_list)
     ax.tick_params(axis="y", length=0)
     ax.set_xlim(0, biggest * 1.15)
-    ax.tick_params(axis="x", labelbottom=False)
+    ax.set_xticks([])  # counts are printed on the bars; no x tick labels, and no space kept for them
 
 
 def draw_stacked_panel(ax, c: Counter, type_list: list[str], biggest: int, title: str) -> None:
@@ -138,16 +149,16 @@ def draw_stacked_panel(ax, c: Counter, type_list: list[str], biggest: int, title
         lefts = [left + v for left, v in zip(lefts, values)]
     for y, total in zip(ys, lefts):
         if total:
-            ax.text(total + biggest * 0.015, y, str(total), va="center", ha="left", fontsize=6, color=INK2)
+            ax.text(total + biggest * 0.015, y, str(total), va="center", ha="left", fontsize=COUNT_SIZE, color=INK2)
     ax.set_title(title, color=INK)
     ax.set_yticks(ys, type_list)
     ax.tick_params(axis="y", length=0)
     ax.set_xlim(0, biggest * 1.15)
-    ax.tick_params(axis="x", labelbottom=False)
+    ax.set_xticks([])  # counts are printed on the bars; no x tick labels, and no space kept for them
 
 
 def save(fig, name: str) -> None:
-    fig.savefig(OUT_DIR / name, dpi=200)
+    fig.savefig(OUT_DIR / name, dpi=600)
     plt.close(fig)
 
 
@@ -174,10 +185,9 @@ def resolver_enforced_blocks(flagged: list[dict], types: dict[str, str]) -> None
     type_list = [t for t in ordered_types(counts) if t != "Other"] + ["Other"]
     biggest = max(n for c in counts.values() for n in c.values())
 
-    # only draw resolvers with at least one flag; name the others in the title
+    # only draw resolvers with at least one flag (the caption names the others)
     flagged_columns = {column for _region, column in counts}
     columns = [column for column in PUBLIC + ["isp"] if column in flagged_columns]
-    no_flags = [LABEL[column] for column in PUBLIC if column not in flagged_columns]
     # each row lists only the categories flagged somewhere in that region
     types_in_region = {}
     for region in regions:
@@ -186,8 +196,8 @@ def resolver_enforced_blocks(flagged: list[dict], types: dict[str, str]) -> None
             present.update(counts[(region, column)])
         types_in_region[region] = [t for t in type_list if t in present]
     row_heights = [len(types_in_region[region]) for region in regions]
-    fig_height = 1.6 + 0.13 * sum(row_heights)
-    fig, axes = plt.subplots(len(regions), len(columns), figsize=(6.2, fig_height), sharex=True, sharey="row",
+    fig_height = 1.3 + 0.11 * sum(row_heights)
+    fig, axes = plt.subplots(len(regions), len(columns), figsize=(6.0, fig_height), sharex=True, sharey="row",
                              squeeze=False, gridspec_kw={"height_ratios": row_heights})
     for i, region in enumerate(regions):
         for j, column in enumerate(columns):
@@ -200,23 +210,25 @@ def resolver_enforced_blocks(flagged: list[dict], types: dict[str, str]) -> None
             draw_stacked_panel(ax, by_failure[(region, column)], types_in_region[region], biggest,
                                f"{name} × {LABEL.get(region, region)}")
         axes[i][0].invert_yaxis()                # y axis shared within a row: most common type at the top
-    title = "Consistent Resolver Failures"
-    if no_flags:
-        title += " (no flags: " + ", ".join(no_flags) + ")"
-    fig.suptitle(title, fontsize=10, color=INK)
+    title = fig.suptitle("Consistent Resolver Failures", **TITLE)
 
     failures_present = {row["dominant_failure"] for row in flagged}
     handles = []
     for failure, color in FAILURE_COLOR.items():
         if failure in failures_present:
             handles.append(plt.Rectangle((0, 0), 1, 1, color=color, label=FAILURE_LABEL[failure]))
-    fig.supxlabel("Number of flags (flagged sites)", fontsize=8, color=INK)
-    fig.supylabel("Site category", fontsize=8, color=INK)
-    fig.tight_layout(h_pad=1.0, w_pad=1.0)
+    xlabel = fig.supxlabel("Number of flags (flagged sites)", **AXIS_LABEL)
+    fig.supylabel("Site category", **AXIS_LABEL)
+    fig.tight_layout(pad=0.6, h_pad=0.8, w_pad=0.8)
+    fig.subplots_adjust(left=fig.subplotpars.left + 0.025)  # room between "Site category" and the tick labels
+    # center the title and x label over the panels rather than over the whole image
+    panels_middle = (axes[0][0].get_position().x0 + axes[0][-1].get_position().x1) / 2
+    title.set_x(panels_middle)
+    xlabel.set_x(panels_middle)
     # one-column legend just right of the middle row's last panel; the saved image grows to fit it
     middle_right = axes[len(regions) // 2][-1]
     fig.legend(handles=handles, title="Dominant Failure", loc="center left", ncol=1,
-               frameon=False, fontsize=7, title_fontproperties={"size": 7, "weight": "medium"},
+               frameon=False, title_fontproperties={"size": 8, "weight": "semibold"},
                bbox_to_anchor=(1.02, 0.5), bbox_transform=middle_right.transAxes)
     save(fig, "resolver_enforced_blocks.png")
 
@@ -231,14 +243,14 @@ def regional_blocked(regional: list[dict], types: dict[str, str]) -> None:
     type_list = ordered_types(counts)
     biggest = max(n for c in counts.values() for n in c.values())
 
-    fig, axes = plt.subplots(1, len(regions), figsize=(3.4, 0.5 + 0.14 * len(type_list)), sharex=True,
+    fig, axes = plt.subplots(1, len(regions), figsize=(3.15, 0.5 + 0.13 * len(type_list)), sharex=True,
                              sharey=True, squeeze=False)
     for j, region in enumerate(regions):
         ax = axes[0][j]
         draw_panel(ax, counts[region], type_list, biggest, LABEL.get(region, region))
     axes[0][0].invert_yaxis()
-    fig.supxlabel("Number of regional sites unreachable from the region", fontsize=8, color=INK)
-    fig.supylabel("Site category", fontsize=8, color=INK)
+    fig.supxlabel("Number of regional sites in each region that are inaccessible", **AXIS_LABEL)
+    fig.supylabel("Site category", **AXIS_LABEL)
     fig.tight_layout(w_pad=0.4)
     save(fig, "regional_blocked.png")
 
@@ -278,7 +290,7 @@ def latency_cdf(latency: list[dict]) -> None:
     regions = sorted({region for region, _column in hist})
     columns = PUBLIC + ["isp"]
 
-    fig, axes = plt.subplots(len(regions), 1, figsize=(3.4, 5.6), sharex=True, sharey=True, squeeze=False)
+    fig, axes = plt.subplots(len(regions), 1, figsize=(3.0, 5.0), sharex=True, sharey=True, squeeze=False)
     print(f"{'region':<10} {'resolver':<12} {'responses':>10} {'p50 ms':>8} {'p90 ms':>8} {'p99 ms':>8}")
     for j, region in enumerate(regions):
         ax = axes[j][0]
@@ -302,11 +314,11 @@ def latency_cdf(latency: list[dict]) -> None:
         ax.set_ylabel("Fraction of responses")
     axes[0][0].set_ylim(0, 1)
     axes[-1][0].set_xlabel("Response latency (ms)")
-    fig.suptitle("Response Latency by Resolver (Do53)", fontsize=10, color=INK)
+    fig.suptitle("Response Latency by Resolver (Do53)", **TITLE)
 
     handles, labels = axes[0][0].get_legend_handles_labels()
     fig.tight_layout(h_pad=0.8)
-    fig.legend(handles, labels, loc="upper center", ncol=len(labels), frameon=False, fontsize=7,
+    fig.legend(handles, labels, loc="upper center", ncol=len(labels), frameon=False,
                bbox_to_anchor=(0.5, 0.0))
     save(fig, "latency_cdf.png")
 
@@ -326,7 +338,7 @@ def stage1_sensitivity(rows: list[dict]) -> None:
         breakdown = {failure: stacks[failure][theta] for failure in present if stacks[failure][theta]}
         print(f"Stage 1, θ = {theta}%: {sum(breakdown.values())} regional sites {breakdown}")
 
-    fig, ax = plt.subplots(figsize=(7.0, 3.0))
+    fig, ax = plt.subplots(figsize=(3.4, 2.2))
     ax.stackplot(thetas, [stacks[failure] for failure in present],
                  colors=[FAILURE_COLOR[failure] for failure in present],
                  labels=[FAILURE_LABEL[failure] for failure in present], edgecolor="white", linewidth=0.5, zorder=2)
@@ -334,15 +346,15 @@ def stage1_sensitivity(rows: list[dict]) -> None:
     used = round(100 * analyze.REGION_BLOCKED_THRESHOLD)
     ax.axvline(used, color=INK, linewidth=0.8, linestyle="--", zorder=3)
     ax.annotate(f"θ = {used}% (used): {totals[used]} sites", (used, totals[used]), xytext=(5, 6),
-                textcoords="offset points", ha="left", fontsize=6.5, color=INK)
+                textcoords="offset points", ha="left", color=INK)
     ax.set_xlim(0, 100)
-    ax.set_xticks(range(0, 101, 10), [f"{x}%" for x in range(0, 101, 10)])
-    ax.set_xlabel("Minimum threshold: if available in less than θ% of time slots, considered regional")
+    ax.set_xticks(range(0, 101, 20), [f"{x}%" for x in range(0, 101, 20)])
+    ax.set_xlabel("Threshold θ: regional if accessible in < θ% of timeslots")
     ax.set_ylabel("Number of regional sites")
     ax.set_ylim(0, max(totals) * 1.05)
     ax.grid(True, axis="y", zorder=0)
     handles, labels = ax.get_legend_handles_labels()
-    ax.legend(handles[::-1], labels[::-1], frameon=False, fontsize=6.5, loc="upper left")
+    ax.legend(handles[::-1], labels[::-1], frameon=False, loc="upper left")
     fig.tight_layout()
     save(fig, "sensitivity_stage1.png")
 
@@ -359,7 +371,7 @@ def stage3_sensitivity(rows: list[dict]) -> None:
     xs = list(range(len(bands)))
     ax.bar(xs, counts, width=0.8, color=colors, zorder=2)
     for x, n in zip(xs, counts):
-        ax.text(x, n * 1.15, f"{n:,}", ha="center", va="bottom", fontsize=6, color=INK2)
+        ax.text(x, n * 1.15, f"{n:,}", ha="center", va="bottom", fontsize=COUNT_SIZE, color=INK2)
     ax.set_xticks(xs, [f"{band}–{band + 10}" for band in bands])
     ax.set_yscale("log")
     ax.set_ylim(top=max(counts) * 6)
@@ -367,7 +379,7 @@ def stage3_sensitivity(rows: list[dict]) -> None:
     ax.set_ylabel("(region, resolver, site) triples, log scale")
     ax.grid(True, axis="y", zorder=0)
     handles = [plt.Rectangle((0, 0), 1, 1, color=BAR), plt.Rectangle((0, 0), 1, 1, color=NOT_FLAGGED)]
-    ax.legend(handles, ["Flagged", "Not flagged"], frameon=False, fontsize=6.5, loc="upper left")
+    ax.legend(handles, ["Flagged", "Not flagged"], frameon=False, loc="upper left")
     fig.tight_layout()
     save(fig, "sensitivity_stage3.png")
 
