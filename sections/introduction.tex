@@ -4,19 +4,14 @@ Whoever answers a DNS query can affect what is reachable. DNS underlies all web
 access and is built into the configurations of operating systems, home
 hardware, and even vehicles, yet DNS's original design has naive security: DNS is sent over plaintext UDP
 and trusts all answers. Subsequent cryptographic techniques such as DNS over
-HTTPS (DoH)~\cite[\S9]{rfc8484} and DNS over TLS (DoT)~\cite[\S8]{rfc7858}
-protect queries in transit, and DNSSEC can authenticate responses. However,
-DNSSEC adoption remains low (Cloudflare reports that at most about 5\% of
-queries to \texttt{1.1.1.1} for \texttt{.com} domains are
-DNSSEC-secured~\cite{cloudflare-radar-dns-query-volume-for-com-domains}), and
-resolvers can simply refuse to respond. Most users, therefore, depend entirely
+HTTPS (DoH)~\cite[\S9]{rfc8484} protect queries in transit, and DNSSEC can
+authenticate responses, but resolvers can still simply refuse to respond. Most users, therefore, depend entirely
 on their chosen resolver's responses.
 
 Public resolvers have been a known alternative to restrictive ISPs. When
 Turkish ISPs blocked Twitter through their resolvers in 2014, users
 switched to Google's public resolver, whose address was graffitied across the
-country~\cite[p.~38]{feamsterfiltered}. Even today, technical users still
-discuss their preferred resolvers on public forums~\cite{lobstersdns}.
+country~\cite[p.~38]{feamsterfiltered}.
 
 These trusted public resolvers are now under pressure. European copyright
 owners have demanded in court that the resolvers block sports-streaming sites
