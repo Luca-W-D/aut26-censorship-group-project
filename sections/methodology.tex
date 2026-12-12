@@ -2,20 +2,20 @@
 
 \subsection{Scope and design}\label{sec:scope}
 
-We measure the most blatant manipulation: does a resolver fail to return a
-usable IP address? Iris's richer checks (TLS, HTTP content, AS,
-PTR~\cite[\S3.4--3.5]{Pearce17}) need more time to validate, technically and
-ethically; blatant failures give a lower bound that justifies follow-up. Every
-collection location queries each resolver for the same domains at the same UTC
+We measure the most blatant DNS manipulation: one resolver failing to provide
+a DNS translation. Iris's richer tests (AS, TLS certificates,
+etc.~\cite[\S3.4--3.5]{Pearce17}), which can measure more sophisticated
+manipulation like an ISP-hosted block page, would need more time to validate,
+technically and ethically. Instead, we measure blatant failures to demonstrate
+censorship and justify follow-up research.
+
+Every collection location queries each resolver for the same domains at the same UTC
 moments, so differences come from the resolver and location, not timing. Every
-query repeats every three hours for 12 days, a short-term version of the
-longitudinal measurement Iris names as its next step (``our next step is to
-operationalize such measurements to facilitate longitudinal
-analysis''~\cite[\S6]{Pearce17}) and Censored Planet
-operationalized~\cite{censoredplanet-ccs20}; Iris's own collection spanned two
-days~\cite[\S4.3]{Pearce17}. Our analysis (\S\ref{sec:stages}) uses each
-resolver's answers across all 12 days to identify persistent failures rather
-than brief inconsistencies.
+query repeats every three hours for 12 days, allowing us to identify patterns
+where a resolver habitually fails to answer (compared to a one-off query, which
+can overrepresent transient failures). At a high level, we flag instances where
+a resolver returns a broken response repeatedly (${>}90\%$) despite its
+regional peers returning a healthy response (\S\ref{sec:stages}).
 
 \subsection{Collection locations and resolvers}\label{sec:locations}
 
@@ -25,21 +25,22 @@ volunteers (\S\ref{sec:ethics}) and are reproducible. From every location we
 query three public resolvers, Cloudflare (\texttt{1.1.1.1}), Google
 (\texttt{8.8.8.8}), and Quad9 (\texttt{9.9.9.9}, its default malware-blocking
 service, which blocks domains on its threat-intelligence
-list~\cite{quad9services}), over both Do53 and DoH. Each location also queries
+list~\cite{quad9services}), over both traditional DNS on port 53 (Do53) and DNS
+over HTTPS (DoH). Each location also queries
 one local ISP resolver over Do53 only, since none offers DoH: CenturyLink/Lumen
-in Ohio (\texttt{205.171.3.65}), Vodafone Vi in Hyderabad
-(\texttt{182.19.95.34}), and Orange in Paris (\texttt{80.15.0.122}), with
-addresses taken from public documentation (\S\ref{sec:ethics}). This gives 12
-(location, resolver) pairs and 21 (location, resolver, transport) streams.
+in Ohio, Vodafone Vi in Hyderabad, and Orange in Paris, with addresses taken from public documentation (\S\ref{sec:ethics}). This gives 12
+(location, resolver) pairs.
 
-We query public resolvers over both traditional and encrypted DNS to make
-their responses resilient to on-path interference: a resolver \emph{answers} a
-domain in a timeslot if either transport returned a usable address.
+We allow public resolvers to \emph{answer} over either DoH or Do53 to protect
+against on-path interference, although such interference is unlikely given
+most peer directly with the AWS datacenter networks (rather than transiting a
+local ISP).
 
 \subsection{Domains and schedule}\label{sec:schedule}
 
-We use the Tranco top-1M list~\cite{lepochat2019tranco} K9YYW, generated
-November 5, 2026: ranks 1--10,000, plus 10,000 domains sampled
+We use a custom-defined sample from the Tranco top-1M
+list~\cite{lepochat2019tranco} as it was generated on November 5, 2026. The
+sample includes the top 10,000 domains plus 10,000 domains sampled
 uniformly from the rest to include less popular sites that may not use CDNs.
 The 20,000 domains are fixed for the study. Runs start at 00:00, 03:00, \ldots\
 UTC at all three locations (one run per location per three-hour
@@ -57,25 +58,24 @@ The collector is written in Python with \texttt{dnspython} and
 and are retried over TCP if truncated; DoH reuses one HTTP/2 connection per
 resolver per run, avoiding repeated handshakes and excess load on the
 resolvers. Each query has a 5\,s timeout and no retries, with at most 50
-queries in flight per stream and a one-hour cap per run (never reached). A
-leaky-bucket limiter spaces queries smoothly rather than in bursts, at
-100\,qps per public-resolver transport and 10\,qps per ISP resolver
-(\S\ref{sec:ethics}). For each query we record the timestamp, resolver,
+queries in flight per stream and a one-hour cap per run (although this cap was never reached). A
+leaky-bucket limiter ensures that queries are distributed smoothly rather than
+sent in bursts. We enforced 100\,qps per public resolver per transport and
+10\,qps per ISP resolver, justified in our ethics design (\S\ref{sec:ethics}). For each query we record the timestamp, resolver,
 transport, domain, response code (rcode), returned addresses, CNAME chain,
-minimum TTL, latency, and any error. \texttt{aggregate.py} merges the per-run
-files, dropping nothing, into one file grouped by timeslot and location; this
-is our released dataset~\cite{parallax-data}, and all code is
-public~\cite{parallax-code}.
+minimum TTL, latency, and any error. We then aggregated the runs from all
+collection locations into a single dataset file. Our dataset is publicly
+available~\cite{parallax-data}, as is our code for the collection and
+analysis~\cite{parallax-code}.
 
 \subsection{Outcome classification}\label{sec:outcomes}
 
-Each query receives exactly one outcome: \emph{ip} (at least one public IPv4
+Each query is assigned one outcome: \emph{ip} (at least one public IPv4
 address); \emph{mangled IP} (only loopback, private, unspecified, or
 reserved/multicast addresses, e.g., \texttt{127.0.0.1} or \texttt{0.0.0.0});
 NXDOMAIN; REFUSED; SERVFAIL; NODATA (no A record, but no error); another rcode
-(FORMERR, NOTIMP); timeout; or transport error. We group failures into two
-families: \emph{explicit failures} (error rcodes, timeouts, and NODATA) and
-\emph{mangled IPs}.
+(FORMERR, NOTIMP); timeout; or transport error. We group failures into two families:
+explicit failures and mangled IPs.
 
 \subsection{Analysis stages}\label{sec:stages}
 
@@ -83,25 +83,28 @@ families: \emph{explicit failures} (error rcodes, timeouts, and NODATA) and
   \item[Stage 1, regional sites.] A site is \emph{DNS-accessible} in a region
     in a timeslot if at least one of the region's resolvers answers. A site is
     \emph{regional} if it is accessible in ${\geq}90\%$ of timeslots in one
-    region and ${<}50\%$ in another; we set these aside (\S\ref{sec:regional}).
+    region and ${<}50\%$ in another. As discussed in \S\ref{sec:regional}, these sites exhibit special
+    behavior and are ignored by Stages~2--3.
   \item[Stage 2, unreliable DNS.] A site is \emph{resolvable} in a region and
     timeslot if at least two of the region's four resolvers answer. We drop
     (region, site) pairs resolvable in ${<}75\%$ of timeslots, a deliberately
     high bar that excludes flaky sites. For the rest, we ignore timeslots in
     which at most one resolver answered, discarding brief outages.
-  \item[Stage 3, resolver-enforced blocks.] We \emph{flag} a (region,
-    resolver, site) triple if the resolver answered in ${<}10\%$ of the
-    timeslots where the site was resolvable, and record its dominant failure.
-    We exclude three sites with clearly misconfigured DNS.
+  \item[Stage 3, resolver-enforced blocks.] We \emph{flag} a region's resolver when
+    it translates a domain in ${<}10\%$ of the timeslots where the site was
+    resolvable by its peers, recording the dominant failure it reports. This
+    is a habitual failure where a resolver unintentionally or intentionally
+    cannot translate a healthy domain.
 \end{description}
 
-The thresholds are robust. Any Stage~1 ``blocked'' threshold from 15\% to 80\%
-yields 18--27 regional sites, all dominated by SERVFAIL, NODATA, or mangled IPs
-(Fig.~\ref{fig:sensitivity}, Appendix~\ref{app:sensitivity}). In Stage~3, 241
-triples answer in ${<}10\%$ of timeslots and only 3 in 10--20\%, so the cutoff
-sits in a near-empty gap.
+The thresholds are robust. Any Stage~1 threshold from 15\% to 80\% yields
+18--27 regional sites, all with upstream (non-resolver) DNS errors
+(Fig.~\ref{fig:sensitivity}, Appendix~\ref{app:sensitivity}). This is
+consistent with authoritative nameservers enforcing georestriction. Increasing
+the Stage~3 threshold from 10\% to 20\% barely increases the number of flags,
+from 241 to 244, indicating our cutoff sits in a near-empty gap. Our statistics
+exclude three sites with clearly misconfigured DNS.
 
-We report latency for every Do53 response (rounded up to 0.1\,ms), excluding
-DoH because the ISPs offer only Do53. We hand-coded the 198 flagged or regional
+We report latency for the Do53 transport common to ISPs and public resolvers. We hand-coded 198 affected
 domains into categories from the domain name or, failing that, Google search
 snippets, without visiting the sites (\S\ref{sec:ethics-limits}).
