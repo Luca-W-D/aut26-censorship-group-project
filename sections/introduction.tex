@@ -5,7 +5,7 @@ access and is built into the configurations of operating systems, home
 hardware, and even vehicles, yet DNS's original design has naive security: DNS is sent over plaintext UDP
 and trusts all answers. Subsequent cryptographic techniques such as DNS over
 HTTPS (DoH)~\cite[\S9]{rfc8484} protect queries in transit, and DNSSEC can
-authenticate responses, but resolvers can simply refuse to respond. Users, therefore, are still dependent
+authenticate responses; however, resolvers can simply refuse to respond. Users, therefore, are still dependent
 on their chosen resolver to access the internet.
 
 Public resolvers have been a known alternative to restrictive ISPs. When

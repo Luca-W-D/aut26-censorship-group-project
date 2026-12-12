@@ -210,7 +210,7 @@ def resolver_enforced_blocks(flagged: list[dict], types: dict[str, str]) -> None
             draw_stacked_panel(ax, by_failure[(region, column)], types_in_region[region], biggest,
                                f"{name} × {LABEL.get(region, region)}")
         axes[i][0].invert_yaxis()                # y axis shared within a row: most common type at the top
-    title = fig.suptitle("Consistent Resolver Failures", **TITLE)
+    title = fig.suptitle("Resolver-Enforced Blocks", **TITLE)
 
     failures_present = {row["dominant_failure"] for row in flagged}
     handles = []
@@ -354,7 +354,7 @@ def stage1_sensitivity(rows: list[dict]) -> None:
                 textcoords="offset points", ha="left", color=INK)
     ax.set_xlim(0, 100)
     ax.set_xticks(range(0, 101, 20), [f"{x}%" for x in range(0, 101, 20)])
-    ax.set_xlabel("Threshold θ: regional if accessible in < θ% of timeslots")
+    ax.set_xlabel("Threshold θ")
     ax.set_ylabel("Number of regional sites")
     ax.set_ylim(0, max(totals) * 1.05)
     ax.grid(True, axis="y", zorder=0)
