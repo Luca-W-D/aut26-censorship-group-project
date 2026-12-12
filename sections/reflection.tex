@@ -2,7 +2,10 @@
 
 \paragraph{What did not work.} Our collector ran out of memory when spawning
 many worker threads, and four runs failed to start (\S\ref{sec:schedule}); we
-fixed the collector and collection continued.
+fixed the collector and collection continued. We originally considered
+analyzing whether the returned IPs were ``correct'' before understanding the
+complexity of Iris's and ICLab's work on this front (\S\ref{sec:related}),
+and instead invested more time in our resolver-differences analysis.
 
 \paragraph{What surprised us.} Google refused different domains in different
 regions; three gambling sites resolved only from India; and Pakistani
