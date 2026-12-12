@@ -2,6 +2,7 @@
 
 - **Video:** https://youtu.be/P7v9HrYjLk8
 - **Paper:** `paper.pdf`
+- **Dataset:** [`responses.jsonl.gz`](https://drive.google.com/file/d/1-UCNHm2dd9H-XWdaJ8iB078gBlLMbhT9/view?usp=sharing) (~2 GB, aggregated DNS responses)
 - **Reproducing the figures:** see `analysis/README.md`
 
 | Folder | What it is |
