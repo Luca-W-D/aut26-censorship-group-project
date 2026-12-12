@@ -1,2 +1,51 @@
 \section{Introduction}\label{sec:intro}
 
+Whoever answers a DNS query can affect what is reachable. DNS underlies all web
+access and is built into the configurations of operating systems, home
+hardware, and even vehicles, yet DNS's original design has naive security: DNS is sent over plaintext UDP
+and trusts all answers. Subsequent cryptographic techniques such as DNS over
+HTTPS (DoH)~\cite[\S9]{rfc8484} protect queries in transit, and DNSSEC can
+authenticate responses; however, resolvers can simply refuse to respond. Users, therefore, are still dependent
+on their chosen resolver to access the internet.
+
+Public resolvers have been a known alternative to restrictive ISPs. When
+Turkish ISPs blocked Twitter through their resolvers in 2014, users
+switched to Google's public resolver, whose address was graffitied across the
+country~\cite[p.~38]{feamsterfiltered}. The same workaround applies wherever
+blocking happens only at an ISP's resolver: changing one network setting can be
+enough to get around it.
+
+These trusted public resolvers are now under pressure. European copyright
+owners have demanded in court that the resolvers block sports-streaming sites
+in France. On October 21, 2026, a French court imposed daily penalties on
+Quad9, which refused to block and is now withdrawing from
+France~\cite{quad9aurevoir}. OpenDNS has already left France, Portugal, and
+(temporarily) Belgium, and Cloudflare, Google, and Cisco are under similar
+threat of penalty~\cite{cloudflarequad9france}. If public resolvers are forced
+to block content, they no longer protect users from their ISP's blocking. As another
+consequence, DNS manipulation studies that assumed public resolvers are uncensored
+could lose accuracy (\S\ref{sec:related}).
+
+Our measurement of public resolvers against ISPs' resolvers informs how stakeholders can
+react to this phenomenon (\S\ref{sec:researchers}--\ref{sec:users}): researchers can collect from
+many locations and record Extended DNS Errors; policymakers and courts can see
+how each resolver carries out the same order; and users can query multiple
+public resolvers to avoid blocking.
+
+We ask: \emph{how do international users' DNS experiences vary with their
+location and choice of resolver?} We query multiple resolvers from multiple
+collection locations without assuming any resolver is correct, unlike prior
+work (\S\ref{sec:related}). We release our 12-day, 39.76M-query dataset, along
+with the code used to collect and analyze it (\S\ref{sec:collector}). We find
+that:
+\begin{itemize}
+  \item a public resolver's answers depend on the collection location: Google
+    refused 14 domains only from Paris, each citing a French legal blocking
+    order (\S\ref{sec:google});
+  \item each resolver blocks in its own way: NXDOMAIN at Vodafone and Quad9,
+    a \texttt{127.0.0.1} sinkhole at Orange, and REFUSED at Google
+    (\S\ref{sec:isp}--\ref{sec:google}); and
+  \item no ISP-blocked site was blocked by more than one public resolver,
+    suggesting that public resolvers' responses can be combined to avoid
+    censorship (\S\ref{sec:users}).
+\end{itemize}

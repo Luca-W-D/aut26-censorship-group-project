@@ -1,0 +1,33 @@
+\section{Threshold Sensitivity}\label{app:sensitivity}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\columnwidth]{sensitivity_stage1.png}
+  \caption{Regional sites (Stage~1) at each choice of the ``blocked''
+  threshold $\theta$, by dominant failure: a site is regional if it is
+  accessible in ${\geq}90\%$ of timeslots in one region and fewer than
+  $\theta$\% in another. We use 50\% (25 sites). The mangled IPs,
+  which appear even at low thresholds, were returned identically by all of a
+  region's resolvers, suggesting the site's nameserver itself returned a
+  mangled IP.}
+  \label{fig:sensitivity}
+\end{figure}
+
+\section{Latency Distributions}\label{app:latency}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\columnwidth]{latency_cdf.png}
+  \caption{CDF of Do53 response latency for each resolver and region, the
+  distributions behind the medians in \S\ref{sec:users}.}
+  \label{fig:latency}
+\end{figure}
+
+\section{Blocks Shared by a Region's Resolvers}\label{app:shared}
+
+When at most one of a region's four resolvers answers, Stage~2 drops the
+timeslot and Stage~1 may call the site regional, so a block shared by most of a
+region's resolvers is invisible. We argue that the regional sites are genuinely
+regional because their failures are upstream errors (SERVFAIL, NODATA), unlike
+the NXDOMAIN, REFUSED, or sinkhole each resolver uses when it does block
+(\S\ref{sec:regional}); further research could confirm this.

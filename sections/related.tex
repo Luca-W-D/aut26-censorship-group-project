@@ -1,11 +1,80 @@
 \section{Related Work}\label{sec:related}
 
-Iris~\cite{Pearce17} is the closest prior work to our own. Pearce et al.\ used Iris to measure DNS global manipulation across 6,020 resolvers in 151 countries for 2,303 domains over two days in January 2017~\cite{Pearce17}. They compared these results against a control set of four resolvers (in IP address, AS, HTTP content, or certificate), declaring a response correct if it either matched these control results or returned a browser-trusted TLS credential~\cite{Pearce17}.
+Prior DNS measurement generally queried either many resolvers from one machine
+or local resolvers from many machines. Other methodologies judged the accuracy
+of DNS responses against an ``uncensored'' control response, often from public
+resolvers that had not yet faced blocking orders. We review prior work based on the
+number of collection machines, contacted DNS resolvers, and assumptions about DNS accuracy.
 
-We similarly plan to query various resolvers, but our focus is on the DNS providers themselves. We are assuming no access to prior information or a trusted control set. We are investigating: across a longer period of time, a week, and from the perspective of individual clients, what information can we gather by comparing resolvers’ behavior against themselves and each other.
+\subsection{Many Machines, One Control Resolver}\label{sec:rel-control}
 
-China’s Great Firewall (GFW), as investigated by Hoang et al.~\cite{Hoang21} provides insight into both the promise and limits of our approach. For reference, the GFW is an on-path injector, meaning that its forged reply (competing with the legitimate response) usually returns first and is accepted by the client~\cite{Hoang21}. Notably, the on-path injector triggers regardless of resolver~\cite{Hoang21}. Hoang et al.\ found that forged replies fall into 11 groups, the first ten of which (covering 12K out of 311K observed blocked domains) are sourced from a small pool of known IP addresses~\cite{Hoang21}. Group 10 on the other hand, accounting for the vast majority of blocked domains, dynamically injects over 560 IP addresses~\cite{Hoang21}.
+OONI detects many kinds of interference, including DNS, from volunteer probes,
+and traditionally tests each probe's answers against the response from
+Google's \texttt{8.8.8.8}~\cite{ooni-dnspage}. ICLab records answers from both the local resolver
+and a public resolver, and compares them with the same queries from a control
+node in a US academic network~\cite[\S III-D, \S III-E]{iclab}. Both methodologies check
+for a local resolver manipulating DNS responses away from a ``correct'' IP, and
+both use a trusted control as the source of truth. We instead compare several resolvers
+against each other in each region, looking for differences rather than correctness.
 
-Without prior knowledge it's hard to recognize censorship from the IP address alone. GFWatch, developed by Hoang et al.~\cite{Hoang21}, serves this role, maintaining a list of these addresses so as to identify where censorship is occurring under the GFW. Absent GFWatch's data, Hoang et al.\ suggest a client-side fallback: send two back-to-back queries and, for dynamically injected domains, treat responses that point to the same IP or AS as legitimate~\cite[\S8.2]{Hoang21}. The strategy requires knowing whether a domain is static or dynamic, since a static-group forgery would repeat as well, and the authors do not evaluate it.
+\subsection{One Machine Querying Many Resolvers}\label{sec:rel-one}
 
-Two existing defenses, DNSSEC and encrypted transport, address DNS tampering directly. But they have their limitations. DNSSEC in particular requires setup by the owner. Citing compatibility problems and technical complications, DNSSEC sees limited adoption~\cite{Hoang21,Chung17}. Consider that even the cs.uchicago.edu website does not support DNSSEC. Encrypted transport, whether DoT or DoH, protects queries on the path to a resolver, but popular endpoints can still be blocked: in Basso's measurements from Kazakhstan, Iran, and China, while most endpoints were reachable, Cloudflare's and Google's were blocked most often~\cite{Basso21}. Furthermore, even encrypted requests can return forged content cached at a public resolver, as found by Hoang et al.~\cite{Hoang21}. This forged content would arrive intact even over an encrypted connection. Our approach fills a gap, in that we require no cooperation from resolver operators or site owners.
+Satellite queried millions of open resolvers from ``a single
+end-host''~\cite[\S1]{satellite}. Iris queried 6,020
+open resolvers in 151 countries and territories~\cite[\S4.1,
+Table~1]{Pearce17}, and contributed richer tests to separate normal CDN and
+geographic variation from manipulation~\cite[\S3.4--3.5]{Pearce17}, as well
+as an ethics framework that protects non-study individuals~\cite[\S3.2]{Pearce17}.
+Censored Planet
+adopted ``a synthesis of Satellite and Iris''~\cite[\S2]{censoredplanet-ccs20}.
+These studies, notably, ran from a single location: Satellite ran from a single end-host, and Censored Planet queries
+``from a measurement machine at the University of
+Michigan''~\cite{censoredplanet-docs}.
+
+We hypothesize that location matters for public resolvers for three reasons. First, \texttt{8.8.8.8} and \texttt{1.1.1.1} are
+anycast\footnote{An anycast address is shared by many machines; traffic goes
+to the nearest one.}, so the same address reaches different machines in
+different places; this is similar to the ``US-centric view of the world'' that
+Satellite cautions about regarding Google's
+\texttt{8.8.8.8}~\cite[\S2.2]{satellite}. Second, a resolver sees the source address and
+can tailor its answer, an evasion Iris names: ``ISP resolvers could choose to
+manipulate only their own customers''~\cite[\S3.6]{Pearce17}. Third, EDNS
+Client Subnet (ECS) exposes the client's subnet to authoritative
+servers~\cite[\S3.6]{Pearce17}; Google, a common ``control'' resolver, supports
+ECS~\cite{googleecs}.
+We keep Iris's ethics but collect from several locations, leaving its richer
+tests (AS, certificate comparisons) to future work (\S\ref{sec:scope}).
+
+\subsection{Many Machines, Public Resolvers}\label{sec:rel-many}
+
+OONI~\cite[\S VII-C]{iclab} and RIPE Atlas~\cite{apnic-atlas2026} do collect
+from many locations, through volunteer-run probes. Neither queries several public
+resolvers from each location. OONI measures each probe's own resolver and
+queries a well-known public resolver (e.g., \texttt{8.8.8.8}) only as an
+extension~\cite{ooni-ts017}. RIPE Atlas can query any resolver from each
+probe~\cite{ripeatlasudm}, but RIPE asks users not to ``probe sensitive
+resources (for example, censored domains) that would put probe owners at
+risk''~\cite{apnic-atlas2026}, and by default caps a user at 100,000 results per
+day~\cite{ripeatlasudm}, far below our ${\approx}$3.3M.
+
+Two studies did query multiple resolvers from many locations, but neither
+compared resolvers with each other. ICLab judged a local and one public
+resolver, from 281 machines in 62 countries~\cite[\S III-B]{iclab}, against its
+control, and found public-resolver censorship only for a few sites in Russia,
+Bulgaria, and Iran~\cite[\S V-A]{iclab}. Jin et al.\ queried Cloudflare's,
+Google's, and Quad9's resolvers over DoT and DoH from five countries,
+asserting (without reporting how this was checked) that they ``do not perform
+DNS manipulation''~\cite[\S4.3.1--4.3.2]{jin2021}.
+
+\subsection{Where We Fit}\label{sec:rel-fit}
+
+We query a few popular public resolvers (Google, Quad9, Cloudflare) and one local ISP from several
+international collection locations, after courts began ordering public resolvers to
+block~\cite{cloudflarequad9france}. We further drop the assumption that any
+resolver is correct. Existing methods and
+datasets cannot answer our question: single-location studies see one
+instance's ruleset of each anycast resolver (\S\ref{sec:rel-one}), and
+multi-location studies judge public resolvers against a trusted control or
+assume that the public resolvers are trustworthy, rather than comparing them
+against each other (\S\ref{sec:rel-many}). Answering our question required a
+new dataset, generated by simultaneous DNS queries from different countries.

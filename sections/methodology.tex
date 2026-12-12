@@ -1,110 +1,109 @@
 \section{Methodology}\label{sec:methodology}
 
-To evaluate our hypotheses, we will collect and analyze a dataset that measures
-DNS variability over different providers, time horizons, and political
-environments. Specifically, we will deploy three AWS EC2 instances, in Chicago,
-Hyderabad, and Paris, over a one-week span. Each instance will run a data
-collection run every three hours, at the same UTC times (00:00, 03:00, and so on)
-at every location, so that the vantage points measure simultaneously. On each run, they will retrieve DNS records for
-20,000 websites drawn from the Tranco top one million~\cite{lepochat2019tranco},
-downloaded on November 5, 2026:
-the 10,000 most popular sites, and 10,000 sites sampled uniformly at random from
-the remainder of the list. We draw this sample once and query the same 20,000
-domains on every run. Less popular sites are less likely to be hosted on
-content delivery networks (CDNs), so the random sample lets us analyze both
-CDN-hosted and self-hosted sites.
+\subsection{Scope and Design}\label{sec:scope}
 
-From each vantage point, we will resolve every domain against four providers:
-Cloudflare's, Google's, and Quad9's public DNS services, and the resolver of
-one local ISP in that region: CenturyLink (Lumen) in the United States
-(\texttt{205.171.3.65}), Vodafone in India (\texttt{182.19.95.34}), and Orange
-in France (\texttt{80.15.0.122}). Each of these ISP resolvers accepts queries
-from outside its own network. We query each vantage point's own ISP
-resolver only, so the ISP comparison stays within a region. We query the
-public resolvers over both standard UDP-based DNS (Do53, retried over TCP if
-the response is truncated) and DoH, and the ISP resolvers over Do53 only,
-because none of them offers a DoH endpoint. For each query, we will record the time
-required to receive the DNS response, every IP address returned, and whether
-the query failed. Google and Cloudflare are major global network operators, and Cloudflare has 
-public examples of removing infrastructure support for controversial content~\cite{adlcloudflare}.
-Quad9 is a non-profit, privacy-focused service
-that claims to protect privacy and only change results for security reasons
-(malicious sites)~\cite{quad9privacy}. This dataset will allow us to evaluate
-our core hypotheses while also informing future DNS manipulation research:
-researchers struggle to distinguish network censorship from standard DNS
-variability, so our measurement of variability provides a baseline for
-subsequent tools. If variability is relatively small, researchers could build
-defensive tools identifying DNS anomalies. If variability is high, then
-heavy-weight tools such as DNS over HTTPS (DoH)~\cite{rfc8484} are justified.
+We measure the most blatant form of DNS manipulation: a resolver failing to provide
+a DNS translation for a valid domain. Iris's richer tests (AS, TLS certificates,
+etc.~\cite[\S3.4--3.5]{Pearce17}), which can identify more sophisticated
+manipulation like an ISP-hosted block page, would need more time to validate,
+technically and ethically. Instead, we measure blatant failures to demonstrate
+censorship and justify follow-up research.
+
+Every collection location queries each resolver for the same domains at the same UTC
+moments, so differences come from the resolver and location, not timing. Every
+query repeats every three hours for 12 days, allowing us to identify patterns
+where a resolver habitually fails to answer (compared to a one-off query, which
+can overrepresent transient failures). At a high level, our methodology flags instances of
+a resolver repeatedly returning a broken DNS response (${>}90\%$) despite its
+peers returning a healthy response (\S\ref{sec:stages}).
+
+\subsection{Collection Locations and Resolvers}\label{sec:locations}
+
+We collect from AWS EC2 instances in Ohio\footnote{Labeled \texttt{chicago} in
+the dataset.}, Hyderabad, and Paris. Using datacenter hosts avoids relying on
+volunteers (\S\ref{sec:ethics}) and is reproducible. From every location we
+query three public resolvers, Cloudflare (\texttt{1.1.1.1}), Google
+(\texttt{8.8.8.8}), and Quad9 (\texttt{9.9.9.9}, its default malware-blocking
+service, which blocks domains on its threat-intelligence
+list~\cite{quad9services}), over both traditional DNS on port 53 (Do53) and DNS
+over HTTPS (DoH). Each location also queries
+one local ISP resolver over Do53 only, since none offers DoH: CenturyLink/Lumen
+in Ohio, Vodafone in Hyderabad, and Orange in Paris, with addresses taken from public documentation (\S\ref{sec:ethics}).
+
+We allow public resolvers to \emph{answer} over either DoH or Do53 to protect
+against on-path interference, although such interference is unlikely given
+that most public resolvers peer directly with the AWS datacenter networks (rather than transiting a
+local ISP).
+
+\subsection{Domains and Schedule}\label{sec:schedule}
+
+We use a custom-defined sample from the Tranco top-1M
+list~\cite{lepochat2019tranco} as it was generated on November 5, 2026. The
+sample includes the top 10,000 domains plus 10,000 domains sampled
+uniformly from the rest to include less popular sites that may not use CDNs.
+The 20,000 domains are fixed for the study. Runs start at 00:00, 03:00, \ldots\
+UTC at all three locations (one run per location per three-hour
+\emph{timeslot}), from November 8, 06:00 UTC to November 20, 03:00 UTC. We
+completed 284 of 288 scheduled runs (Ohio 95, Hyderabad 94, Paris
+95).\footnote{The other four failed to start due to a temporary out-of-memory
+issue.}
+Every completed run collected all 140,000 queries (20,000 domains $\times$ 7
+streams), for 39,760,000 query records in total.
+
+\subsection{Collector}\label{sec:collector}
+
+The collector is written in Python with \texttt{dnspython} and
+\texttt{httpx} and requests A records only. Do53 queries use UDP
+and are retried over TCP if truncated; DoH reuses one HTTP/2 connection per
+resolver per run, avoiding repeated handshakes and excess load on the
+resolvers. Each query has a 5\,s timeout and no retries on timeouts or errors, with at most 50
+queries in flight per stream and a one-hour cap per run (although this cap was never reached). A
+leaky-bucket limiter ensures that queries are distributed smoothly rather than
+sent in bursts. We enforced 100\,qps per public resolver per transport and
+10\,qps per ISP resolver, explained in our ethics design (\S\ref{sec:ethics}). For each query we record the timestamp, resolver,
+transport, domain, response code (rcode), returned addresses, CNAME chain,
+minimum TTL, latency, and any error. At the end of the 12-day collection period, we aggregated the runs from all
+AWS hosts into a single dataset file. Our dataset is publicly
+available~\cite{parallax-data}, as is our code for the collection and
+analysis~\cite{parallax-code}.
+
+\subsection{Outcome Classification}\label{sec:outcomes}
+
+Each query is assigned one outcome: \emph{ip} (at least one public IPv4
+address); \emph{mangled IP} (only loopback, private, unspecified, or
+reserved/multicast addresses, e.g., \texttt{127.0.0.1} or \texttt{0.0.0.0});
+NXDOMAIN; REFUSED; SERVFAIL; NODATA (no A record, but no error); another rcode
+(FORMERR, NOTIMP); timeout; or transport error. We group failures into two families:
+explicit failures and mangled IPs.
+
+\subsection{Analysis Stages}\label{sec:stages}
 
 \begin{description}
-  \item[H1:] \textbf{Within the same geographic region, DNS records should be
-    relatively consistent across providers.} If a single provider returns a
-    different IP address---especially no results at all or a completely
-    independent set of IPs---than another provider, there could be provider-level manipulation.
-
-  \item[H2:] \textbf{The number of DNS records returned for a service should
-    remain relatively constant over time.} Some services return multiple IP
-    addresses to balance traffic through round-robin DNS: for example,
-    \nolinkurl{linux.cs.uchicago.edu} returns eight addresses and
-    \texttt{tiktok.com} returns four, while \texttt{google.com} returns only
-    one. Censors who manipulate DNS records for such a site are unlikely to set up an equally large set of alternative addresses:
-    therefore, a sudden decrease in DNS records returned should be flagged as
-    an anomaly. If our measurement confirms this hypothesis, researchers could
-    use this data to inform anomaly detection.
-
-  \item[H3:] \textbf{Within the same geographic region, IP addresses should
-    remain somewhat static over time.} If true, then a user should be wary of sudden
-    changes to a frequently visited site's address. We are particularly
-    interested in whether this holds across all sites, or if certain types of
-    sites (self-hosted, singular web hosts, for example) behave differently.
-    We expect to perform bit-level comparisons (rather than comparing individual IPs)
-    to see whether the AS specifically changes across responses.
+  \item[Stage 1, regional sites.] A site is \emph{DNS-accessible} in a region
+    in a timeslot if at least one of the region's resolvers answers. A site is
+    \emph{regional} if it is accessible in ${\geq}90\%$ of timeslots in one
+    region and ${<}50\%$ in another. As discussed in \S\ref{sec:regional}, these sites exhibit special
+    behavior (seemingly refusing DNS requests from a region) and are ignored by Stages~2--3.
+  \item[Stage 2, unreliable DNS.] A site is \emph{resolvable} in a region and
+    timeslot if at least two of the region's four resolvers answer. We drop
+    (region, site) pairs resolvable in ${<}75\%$ of timeslots, a deliberately
+    high bar that excludes flaky sites. For the rest, we ignore timeslots in
+    which at most one resolver answered, discarding brief outages.
+  \item[Stage 3, resolver-enforced blocks.] We \emph{flag} a region's resolver when
+    it translates a domain in ${<}10\%$ of the timeslots where the site was
+    resolvable by its peers, recording the dominant failure it reports. This
+    is a habitual failure where a resolver unintentionally or intentionally
+    cannot translate a healthy domain name.
 \end{description}
 
-Second, we expect that DNS privacy tools such as DoH that use heavier protocols
-than UDP-based DNS are more computationally intensive. Our dataset will
-include the time-to-resolve for our DNS results. We will compare the time
-to resolve the same domains over Do53 and over DoH for each of Cloudflare,
-Google, and Quad9, measured concurrently in the same runs. Like a browser, our
-DoH client reuses one persistent HTTP/2 connection per resolver per run, so the
-TCP and TLS handshake cost falls on the first query of each run only.
+The thresholds are robust. Any Stage~1 threshold from 15\% to 80\% yields
+18--27 regional sites, all with upstream (non-resolver) DNS errors
+(Fig.~\ref{fig:sensitivity}, Appendix~\ref{app:sensitivity}). This is
+consistent with authoritative nameservers enforcing georestriction. Increasing
+the Stage~3 threshold from 10\% to 20\% barely increases the number of flags,
+from 241 to 244, indicating our cutoff sits in a near-empty gap. Our statistics
+exclude three sites with clearly misconfigured DNS.
 
-\subsection{Data Collection}\label{sec:collection}
-
-Each vantage point runs the same collector, configured only by which location
-it is in: the location determines the resolvers it queries, the transports used
-for each (Do53, or Do53 and DoH), and their rate caps. Every (resolver,
-transport) pair is queried concurrently, under its own rate limit, with at most
-50 queries outstanding at once. A query that receives no answer within five
-seconds is recorded as a timeout and is not retried. Only one run executes at a
-time: a run that has not finished within one hour is stopped, its unfinished
-resolvers are marked as incomplete, and the partial results are kept. A full
-run takes roughly 35 minutes; the ISP resolvers, at their lower rate cap, finish
-last. Each run produces one record per query (timestamp, resolver, transport,
-domain, response code, returned addresses, CNAME chain, minimum TTL, latency,
-and any error) and a summary of how many queries each resolver answered. The
-collector reports its progress and completed runs over a small HTTP interface,
-which we use to monitor the vantage points and to copy each new run to a single
-machine for analysis.
-
-\subsection{Ethics}\label{sec:ethics}
-
-Our experiment does consume public resources (each of the DNS resolvers).
-The providers publish standard rate guidelines: Google applies a default limit
-of 1,500 queries per second (QPS) per source IP address~\cite{googlednsisp},
-Quad9 asks operators expecting more than 500~QPS from a single IP address to
-contact them first~\cite{quad9forwarder}, and Cloudflare reportedly does not
-rate limit at all~\cite{cloudflareratelimit}. We will cap our queries to each
-public resolver at 100~QPS per transport using a leaky bucket design, well below every published
-guideline. CenturyLink, Vodafone, and Orange do not publish rate guidelines, and
-their resolvers are smaller and serve us only as a courtesy, so we cap them at
-10~QPS. Our average load is far lower still: each run sends 20,000 queries per
-resolver and transport, and runs happen every three hours, which averages about
-2~QPS per transport, or under 4~QPS for a public resolver queried over both
-Do53 and DoH.
-
-Because our measurements run on isolated cloud machines, we do not expose any
-users to unsafe content, and no human subjects or user data are involved.
-Similarly, we place no strain on the measured sites themselves, since we only
-query DNS resolvers and never contact the sites directly.
+We report latency for the Do53 transport common to ISPs and public resolvers. We hand-coded 198 affected
+domains into categories from the domain name or, failing that, Google search
+snippets, without visiting the sites (\S\ref{sec:ethics-limits}).

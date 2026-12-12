@@ -28,7 +28,8 @@ Definitions:
 Stage 0. Read the scrape data once and count everything the later stages need.
 Stage 1. Remove regional sites. A site is regional if it is accessible in at
          least 90% of timeslots in some region and in less than 50% of slots in
-         some other region. The remaining sites are the global sites.
+         some other region. The remaining sites are the global sites, minus
+         EXCLUDED_DOMAINS (sites with clearly misconfigured DNS).
          [ARTIFACT]: regional_sites.csv: domain, allowed_regions, blocked_regions
 Stage 2. Filter out unreliable DNS, per region. A global site is resolvable in a
          region during a timeslot if at least two of that region's resolvers answered it.
@@ -82,6 +83,9 @@ REGION_BLOCKED_THRESHOLD = 0.5 # stage 1: accessible in less than this fraction 
 MIN_RESOLVERS_ANSWERING = 2 # stage 2: resolvable in a slot if at least this many resolvers in the region answered
 MIN_RESOLVABLE_FRACTION = 0.75 # stage 2: drop (region, site) pairs resolvable in less than this fraction of slots
 RESOLVER_ANSWER_THRESHOLD = 0.1 # stage 3: flag a resolver answering less than this fraction
+
+# Left out of stages 2 and 3: clearly misconfigured DNS, not a resolver's doing
+EXCLUDED_DOMAINS = {"armstrongtoolsupply.com", "bybanking.com", "stluke.com.ph"}
 
 PUBLIC_RESOLVERS = {"cloudflare", "google", "quad9"}
 NEEDED_FIELDS = ["vantage", "run_id", "resolver", "transport", "domain", "ok"]
@@ -395,7 +399,8 @@ def main() -> None:
     log("Stage 1: finding regional sites ...")
     regional_sites = find_regional_sites(counts)
     regional_domains = {domain for domain, _allowed, _blocked in regional_sites}
-    global_sites = [domain for domain in all_sites if domain not in regional_domains]
+    global_sites = [domain for domain in all_sites
+                    if domain not in regional_domains and domain not in EXCLUDED_DOMAINS]
     write_csv(args.out_dir / "regional_sites.csv",
               ["domain", "allowed_regions", "blocked_regions"], regional_sites)
     log(f"         {len(regional_sites)} regional sites")
